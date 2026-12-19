@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nova Client — Minecraft 26.2 Fabric Client &amp; One-Click Launcher</title>
+  <meta name="description" content="Nova Client is a modern Minecraft 26.2 Fabric PvP and DonutSMP client with its own Windows launcher, automatic setup, 33 modules, BaseHunter, ESP, visual themes and a custom pause menu. Download the setup installer or portable ZIP.">
+  <meta name="theme-color" content="#0a0b1c">
+  <meta property="og:title" content="Nova Client — Minecraft 26.2 Fabric Client &amp; One-Click Launcher">
+  <meta property="og:description" content="One click. Fully set up. Fabric 26.2, Nova Client, Fabric API and performance mods installed automatically — then the official launcher presses Play for you.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="assets/img/launcher-home.webp">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <link rel="preload" as="image" href="assets/img/bg-nebula.webp">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header" id="siteHeader">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="Nova Client home">
+        <img src="assets/img/icon.png" alt="" width="38" height="38">
+        <span class="brand-text">Nova Client</span>
+        <span class="brand-badge">v0.1.0-alpha</span>
+      </a>
+      <nav class="nav" id="primaryNav" aria-label="Primary navigation">
+        <a href="#launcher">Launcher</a>
+        <a href="#features">Features</a>
+        <a href="#gallery">Screenshots</a>
+        <a href="#download">Download</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <div class="header-actions">
+        <a class="icon-link" href="https://github.com/ProredniEnder/NovaClient" target="_blank" rel="noopener" aria-label="Nova Client on GitHub">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 .5a12 12 0 0 0-3.79 23.39c.6.1.82-.26.82-.58v-2.03c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.11-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.65 1.66.24 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.81 5.62-5.49 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.69.83.58A12 12 0 0 0 12 .5Z"/></svg>
+        </a>
+        <a class="btn btn-primary btn-sm" href="#download">Download</a>
+        <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="primaryNav">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- HERO -->
+    <section class="hero" id="top">
+      <div class="hero-bg" aria-hidden="true"></div>
+      <canvas id="stars" class="hero-stars" aria-hidden="true"></canvas>
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="kicker"><span class="dot"></span> MINECRAFT 26.2 &nbsp;·&nbsp; FABRIC &nbsp;·&nbsp; PVP &amp; DONUTSMP</div>
+          <h1 class="hero-title">Nova <span>Client</span></h1>
+          <p class="hero-lead">A lightweight PvP and DonutSMP client with its own Windows launcher. Press <strong>Launch</strong> once — Nova installs Fabric 26.2, Fabric API, Nova and performance mods, then opens the official Minecraft Launcher and presses <strong>Play</strong> for you.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-lg" href="https://github.com/ProredniEnder/NovaClient/releases/download/v0.1.0-alpha/NovaClient-Setup-0.1.0-alpha.exe">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42l3.3 3.3V4a1 1 0 0 1 1-1Zm-7 15a1 1 0 0 1 1 1v1h12v-1a1 1 0 1 1 2 0v1.5A1.5 1.5 0 0 1 18.5 22h-13A1.5 1.5 0 0 1 4 20.5V19a1 1 0 0 1 1-1Z"/></svg>
+              Download Setup (.exe)
+            </a>
+            <a class="btn btn-ghost btn-lg" href="https://github.com/ProredniEnder/NovaClient/releases/download/v0.1.0-alpha/NovaClient-Friend.zip">Portable ZIP</a>
+            <a class="btn btn-soft btn-lg" href="https://github.com/ProredniEnder/NovaClient/releases/download/v0.1.0-alpha/NovaClient-Launcher-Showcase-1080p60.mp4" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11-6.86a1 1 0 0 0 0-1.7l-11-6.86A1 1 0 0 0 8 5.14Z"/></svg>
+              Watch Showcase
+            </a>
+          </div>
+          <div class="hero-meta">
+            <span class="chip"><i class="chip-dot green"></i> Free &amp; open source</span>
+            <span class="chip"><i class="chip-dot purple"></i> 33 modules</span>
+            <span class="chip"><i class="chip-dot cyan"></i> Windows 10 / 11 x64</span>
+          </div>
+        </div>
+        <div class="hero-visual" aria-label="Nova Launcher home screen">
+          <div class="hero-glow" aria-hidden="true"></div>
+          <div class="app-frame hero-app">
+            <div class="app-bar"><span></span><span></span><span></span><em>Nova Launcher — Home</em></div>
+            <img src="assets/img/launcher-home.webp" alt="Nova Launcher home screen with Launch button, version picker and Supported Versions card" width="1180" height="744">
+          </div>
+          <div class="float-badge badge-launch">
+            <span class="badge-icon">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11-6.86a1 1 0 0 0 0-1.7l-11-6.86A1 1 0 0 0 8 5.14Z"/></svg>
+            </span>
+            <div><strong>One-click Launch</strong><small>Opens official launcher + PLAY</small></div>
+          </div>
+          <div class="float-badge badge-setup">
+            <span class="badge-icon cyan">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2 4 6v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10V6l-8-4Zm-1.1 13.2-3-3 1.4-1.4 1.6 1.6 4-4L16.3 10l-5.4 5.2Z"/></svg>
+            </span>
+            <div><strong>Auto setup</strong><small>Fabric 26.2 · Nova · Fabric API · 9 mods</small></div>
+          </div>
+        </div>
+      </div>
+      <div class="hero-fade" aria-hidden="true"></div>
+    </section>
+
+    <!-- STATS -->
+    <section class="stats-strip" aria-label="Nova Client at a glance">
+      <div class="container stats-grid">
+        <div class="stat reveal"><strong>33</strong><span>modules</span></div>
+        <div class="stat reveal"><strong>9</strong><span>curated performance mods</span></div>
+        <div class="stat reveal"><strong>8</strong><span>day / night visual themes</span></div>
+        <div class="stat reveal"><strong>10</strong><span>UI color themes</span></div>
+        <div class="stat reveal"><strong>1</strong><span>click to launch &amp; press Play</span></div>
+      </div>
+    </section>
+
+    <!-- LAUNCHER -->
+    <section class="section" id="launcher">
+      <div class="container">
+        <div class="section-head reveal">
+          <div class="kicker"><span class="dot"></span> NOVA LAUNCHER</div>
+          <h2>One click. <em>Fully set up.</em></h2>
+          <p>The launcher does the boring parts for you. No Java install, no Gradle, no Fabric installer — just pick your options once and play.</p>
+        </div>
+
+        <div class="bento">
+          <article class="bento-card span-7 reveal">
+            <div class="bento-copy">
+              <span class="tag">HOME &amp; LAUNCH</span>
+              <h3>From zero to in-game in one click</h3>
+              <p>The <strong>Launch</strong> button runs the complete setup in the background, then hands over to the official Minecraft Launcher and presses the green <strong>PLAY</strong> button on your Fabric 26.2 profile.</p>
+              <ul class="check-list">
+                <li>Creates the <code>fabric-loader-26.2</code> profile and installs Nova Client + Fabric API</li>
+                <li>Downloads 9 curated performance mods from Modrinth with SHA-1 verification</li>
+                <li>Selects your profile and auto-presses Play — or use <strong>Official Launcher</strong> for manual control</li>
+                <li>Version picker with every profile from <code>launcher_profiles.json</code></li>
+              </ul>
+            </div>
+            <div class="bento-shot">
+              <div class="app-frame tilt">
+                <div class="app-bar"><span></span><span></span><span></span><em>Nova Launcher — Home</em></div>
+                <img src="assets/img/launcher-home.webp" alt="Nova Launcher home tab with Launch button and supported versions card" loading="lazy" width="1180" height="744">
+              </div>
+            </div>
+          </article>
+
+          <article class="bento-card span-5 reveal">
+            <div class="bento-copy">
+              <span class="tag cyan">FIRST-RUN SETUP WIZARD</span>
+              <h3>Make it yours</h3>
+              <p>Choose your performance mode and which screens Nova replaces. Everything installs automatically and can be changed later in Settings → <em>Run Setup Wizard</em>.</p>
+              <ul class="check-list">
+                <li><strong>Optimized</strong> — 9 performance mods + FPS Boost preset</li>
+                <li><strong>Vanilla</strong> — no performance mods, clean vanilla speed</li>
+                <li><strong>Nova or Vanilla UI</strong> for Main Menu, Multiplayer and Singleplayer</li>
+              </ul>
+            </div>
+            <div class="bento-shot">
+              <div class="app-frame tilt-right">
+                <div class="app-bar"><span></span><span></span><span></span><em>Nova Client Setup</em></div>
+                <img src="assets/img/setup-wizard.webp" alt="Nova Client Setup Wizard with Optimized and Vanilla performance modes and Nova or Vanilla interface choices" loading="lazy" width="940" height="720">
+              </div>
+            </div>
+          </article>
+
+          <article class="bento-card span-6 reveal">
+            <div class="bento-copy">
+              <span class="tag">MODS</span>
+              <h3>Performance mods, handled</h3>
+              <p>See every curated mod at a glance — Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling, MoreCulling, Cloth Config, Krypton and BadOptimizations — plus Nova Client and Fabric API.</p>
+              <ul class="check-list">
+                <li>Installed / Missing status read from <code>fabric.mod.json</code></li>
+                <li>One <strong>Install / Update all</strong> button</li>
+                <li>Quick access to the mods folder</li>
+              </ul>
+            </div>
+            <div class="bento-shot">
+              <div class="app-frame">
+                <div class="app-bar"><span></span><span></span><span></span><em>Nova Launcher — Mods</em></div>
+                <img src="assets/img/launcher-mods.webp" alt="Nova Launcher mods tab showing 9 performance mods, Nova Client and Fabric API with Installed status" loading="lazy" width="1180" height="744">
+              </div>
+            </div>
+          </article>
+
+          <article class="bento-card span-6 reveal">
+            <div class="bento-copy">
+              <span class="tag purple">SETTINGS</span>
+              <h3>Your launcher, your rules</h3>
+              <p>Toggle automatic installation, auto-press Play, minimize-on-launch and live setup output. Open any path with one click and check the About card for profile and jar status.</p>
+              <ul class="check-list">
+                <li>Auto-press Play and auto-install switches</li>
+                <li>Project, <code>.minecraft</code>, profile mods and config shortcuts</li>
+                <li>Re-run the Setup Wizard any time</li>
+              </ul>
+            </div>
+            <div class="bento-shot">
+              <div class="app-frame">
+                <div class="app-bar"><span></span><span></span><span></span><em>Nova Launcher — Settings</em></div>
+                <img src="assets/img/launcher-settings.webp" alt="Nova Launcher settings tab with auto-install, auto-press Play toggles and paths" loading="lazy" width="1180" height="744">
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section class="section section-alt" id="features">
+      <div class="container">
+        <div class="section-head reveal">
+          <div class="kicker"><span class="dot"></span> INSIDE THE GAME</div>
+          <h2>Smooth. <em>Powerful.</em></h2>
+          <p>A complete Fabric 26.2 client — 33 modules, base hunting, ESP, custom menus, themes and original sound, all wrapped in a smooth rendered UI.</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-card reveal">
+            <div class="f-icon"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M12 2 4 6v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10V6l-8-4Zm0 4.2 4.2 2.1v4.2c0 3.1-1.8 5.7-4.2 6.8-2.4-1.1-4.2-3.7-4.2-6.8V8.3L12 6.2Z"/></svg></div>
+            <h3>BaseHunter &amp; Finders</h3>
+            <p>Rates chunks for base potential, shows only nearby findings within 512 m and keeps the HUD tiny: a compact radar chip, mini focus chip, small card and pill. Plus Spawner, Portal and Stash Finder markers with <code>/nova finders</code>.</p>
+            <div class="f-tags"><span>BaseHunter</span><span>Spawner / Portal / Stash</span><span>Nearby filter</span></div>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="f-icon cyan"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M3 5h18v14H3V5Zm2 2v10h14V7H5Zm2 2h4v2H7V9Zm0 4h6v2H7v-2Zm8-4h2v6h-2V9Z"/></svg></div>
+            <h3>ESP Suite</h3>
+            <p>Storage ESP with glowing boxes around chests, barrels and shulkers; Block ESP for spawners, portals, ancient debris and utility blocks; Item ESP with rarity colors; Player ESP with health and distance; and Netherite Finder for hidden ancient debris.</p>
+            <div class="f-tags"><span>Storage</span><span>Block</span><span>Item</span><span>Player</span><span>Netherite</span></div>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="f-icon purple"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M4 4h7v7H4V4Zm9 0h7v7h-7V4ZM4 13h7v7H4v-7Zm9 0h7v7h-7v-7Zm2 2v3h3v-3h-3Z"/></svg></div>
+            <h3>33 Modules &amp; ClickGUI</h3>
+            <p>A glass-dark ClickGUI with search, list / grid view, keybinds, profiles and expandable settings. Combat, Movement, Render, Player, Base Finding and Misc — from Auras and Auto Totem to Free Look, Staff Detector and Bypass.</p>
+            <div class="f-tags"><span>Right Shift</span><span>10 color themes</span><span>UI scale 70–150%</span></div>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="f-icon gold"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 0 9 9h-2a7 7 0 1 1-2.05-4.95L14 10h7V3l-2.6 2.6A8.96 8.96 0 0 0 12 3Z"/></svg></div>
+            <h3>Visual Themes &amp; Skyboxes</h3>
+            <p>Eight day / night visual themes with animated skybox domes, drifting stars and shooting stars. Void Storm brings real rain and lightning into the world, while custom Home and Loading screens replace vanilla with Nova's own.</p>
+            <div class="f-tags"><span>Nebula Night</span><span>Aurora Veil</span><span>Void Storm</span><span>+5 more</span></div>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="f-icon pink"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6Z"/></svg></div>
+            <h3>Nova Pause + Spotify</h3>
+            <p>Esc opens a custom dashboard instead of the vanilla menu: live Spotify controls via Windows SMTC, scene check, FPS / RAM, clock &amp; weather, your skin card and a 3D player model. Spotify flying lyrics can drift through your HUD while music plays.</p>
+            <div class="f-tags"><span>Spotify card</span><span>Flying lyrics</span><span>3D player model</span></div>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="f-icon green"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M4 5h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-6v2h3v2H7v-2h3v-2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm0 2v8h16V7H4Zm2 2h5v2H6V9Zm0 3h8v2H6v-2Z"/></svg></div>
+            <h3>Custom Server &amp; World Lists</h3>
+            <p>Server cards with favicons, live ping, player counts and MOTD, plus add / edit / delete / direct connect modals. Singleplayer gets world cards with icons, game mode, last played time and quick edit or delete actions.</p>
+            <div class="f-tags"><span>Live ping</span><span>Search</span><span>Direct connect</span></div>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="f-icon cyan"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3Zm13.5 3a4.5 4.5 0 0 0-2.5-4.03v8.05A4.5 4.5 0 0 0 16.5 12ZM14 3.23v2.06a6.99 6.99 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54Z"/></svg></div>
+            <h3>Nova Sounds</h3>
+            <p>An original 57-second menu track, “Nova Horizon”, plays on the home screen and fades out when you join a world. UI sound effects cover opening the ClickGUI, toggles, notifications and base discoveries — all original and synthesized for Nova.</p>
+            <div class="f-tags"><span>Menu music</span><span>UI SFX</span><span>Found jingle</span></div>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="f-icon"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M4 5h16v4H4V5Zm0 6h7v8H4v-8Zm9 0h7v3h-7v-3Zm0 5h7v3h-7v-3ZM6 7h2v1H6V7Zm0 6h3v2H6v-2Z"/></svg></div>
+            <h3>HUD Editor &amp; Profiles</h3>
+            <p>Drag and snap HUD elements like the watermark, ArrayList, info panel, Donut Region map and compact Base Radar. Per-profile configs auto-save your modules, positions, theme and keybinds. <strong>BETA</strong> modules stay clearly labelled and inactive.</p>
+            <div class="f-tags"><span>Left Alt HUD editor</span><span>Auto-save profiles</span></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SHOWCASE VIDEO -->
+    <section class="section" id="showcase">
+      <div class="container">
+        <div class="video-card reveal">
+          <div class="video-copy">
+            <div class="kicker"><span class="dot"></span> SHOWCASE VIDEO</div>
+            <h2>See Nova <em>in action</em></h2>
+            <p>An 80-second tour of Nova Launcher and Nova Client: one-click Launch, the Setup Wizard, mods, the ClickGUI, BaseHunter, ESP, Nova Pause with Spotify and custom server lists.</p>
+            <div class="video-meta"><span>1080p60</span><span>MP4 · H.264</span><span>~80 seconds</span></div>
+            <a class="btn btn-primary" href="https://github.com/ProredniEnder/NovaClient/releases/download/v0.1.0-alpha/NovaClient-Launcher-Showcase-1080p60.mp4" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11-6.86a1 1 0 0 0 0-1.7l-11-6.86A1 1 0 0 0 8 5.14Z"/></svg>
+              Watch / download the showcase
+            </a>
+          </div>
+          <a class="video-poster" href="https://github.com/ProredniEnder/NovaClient/releases/download/v0.1.0-alpha/NovaClient-Launcher-Showcase-1080p60.mp4" target="_blank" rel="noopener" aria-label="Play Nova Client showcase video">
+            <img src="assets/img/pause-spotify.webp" alt="Nova Pause screen with Spotify card in Minecraft" loading="lazy" width="1280" height="720">
+            <span class="play-btn" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="30" height="30"><path fill="currentColor" d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11-6.86a1 1 0 0 0 0-1.7l-11-6.86A1 1 0 0 0 8 5.14Z"/></svg>
+            </span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- GALLERY -->
+    <section class="section section-alt" id="gallery">
+      <div class="container">
+        <div class="section-head reveal">
+          <div class="kicker"><span class="dot"></span> SCREENSHOTS</div>
+          <h2>Take a <em>look</em></h2>
+          <p>Real screenshots from Nova Launcher and Nova Client in-game. Click any image to open the full-size viewer.</p>
+        </div>
+        <div class="gallery-filters reveal" role="tablist" aria-label="Screenshot categories">
+          <button class="filter-btn active" data-filter="all" role="tab" aria-selected="true">All</button>
+          <button class="filter-btn" data-filter="launcher" role="tab" aria-selected="false">Launcher</button>
+          <button class="filter-btn" data-filter="setup" role="tab" aria-selected="false">Setup</button>
+          <button class="filter-btn" data-filter="ingame" role="tab" aria-selected="false">In-game</button>
+          <button class="filter-btn" data-filter="ui" role="tab" aria-selected="false">UI &amp; Menus</button>
+        </div>
+        <div class="gallery-grid" id="galleryGrid">
+          <button class="gallery-item wide reveal" data-cat="launcher" data-src="assets/img/launcher-home.webp" data-title="Nova Launcher — Home">
+            <img src="assets/img/launcher-home.webp" alt="Nova Launcher home tab" loading="lazy" width="1180" height="744">
+            <span class="gi-cap">Nova Launcher — Home</span>
+          </button>
+          <button class="gallery-item reveal" data-cat="setup" data-src="assets/img/setup-wizard.webp" data-title="Setup Wizard — choices">
+            <img src="assets/img/setup-wizard.webp" alt="Nova Client Setup Wizard" loading="lazy" width="940" height="720">
+            <span class="gi-cap">Setup Wizard — performance &amp; UI choices</span>
+          </button>
+          <button class="gallery-item reveal" data-cat="launcher" data-src="assets/img/launcher-mods.webp" data-title="Nova Launcher — Mods">
+            <img src="assets/img/launcher-mods.webp" alt="Nova Launcher mods tab" loading="lazy" width="1180" height="744">
+            <span class="gi-cap">Mods — 9 curated performance mods verified</span>
+          </button>
+          <button class="gallery-item reveal" data-cat="launcher" data-src="assets/img/launcher-settings.webp" data-title="Nova Launcher — Settings">
+            <img src="assets/img/launcher-settings.webp" alt="Nova Launcher settings tab" loading="lazy" width="1180" height="744">
+            <span class="gi-cap">Settings — Auto-press Play &amp; auto install</span>
+          </button>
+          <button class="gallery-item reveal" data-cat="setup" data-src="assets/img/setup-done.webp" data-title="Setup Wizard — ready">
+            <img src="assets/img/setup-done.webp" alt="Setup Wizard finished screen" loading="lazy" width="940" height="720">
+            <span class="gi-cap">Setup Wizard — all set</span>
+          </button>
+          <button class="gallery-item wide reveal" data-cat="ingame" data-src="assets/img/nova-home.webp" data-title="Nova Home — Nebula Night">
+            <img src="assets/img/nova-home.webp" alt="Nova Client custom main menu with Nebula Night theme" loading="lazy" width="1280" height="720">
+            <span class="gi-cap">Nova Home — custom main menu &amp; visual themes</span>
+          </button>
+          <button class="gallery-item reveal" data-cat="ui" data-src="assets/img/clickgui.webp" data-title="ClickGUI — All Modules">
+            <img src="assets/img/clickgui.webp" alt="Nova Client ClickGUI showing modules" loading="lazy" width="1280" height="720">
+            <span class="gi-cap">ClickGUI — 33 modules, search &amp; settings</span>
+          </button>
+          <button class="gallery-item reveal" data-cat="ui" data-src="assets/img/clickgui-visuals.webp" data-title="ClickGUI — Visuals">
+            <img src="assets/img/clickgui-visuals.webp" alt="ClickGUI Visuals page with visual theme cards" loading="lazy" width="1280" height="720">
+            <span class="gi-cap">Visuals — 8 day / night themes</span>
+          </button>
+          <button class="gallery-item wide reveal" data-cat="ingame" data-src="assets/img/basehunter.webp" data-title="BaseHunter — compact HUD">
+            <img src="assets/img/basehunter.webp" alt="BaseHunter in game with compact Base Radar, focus chip and small pill" loading="lazy" width="1280" height="720">
+            <span class="gi-cap">BaseHunter — compact radar, chip &amp; pill</span>
+          </button>
+          <button class="gallery-item reveal" data-cat="ingame" data-src="assets/img/storage-esp.webp" data-title="Storage, Block &amp; Item ESP">
+            <img src="assets/img/storage-esp.webp" alt="Storage and item ESP boxes with labels in Minecraft" loading="lazy" width="1280" height="720">
+            <span class="gi-cap">Storage, Block &amp; Item ESP</span>
+          </button>
+          <button class="gallery-item wide reveal" data-cat="ui" data-src="assets/img/pause-spotify.webp" data-title="Nova Pause + Spotify">
+            <img src="assets/img/pause-spotify.webp" alt="Nova Pause screen with Spotify card, scene check and player model" loading="lazy" width="1280" height="720">
+            <span class="gi-cap">Nova Pause — Spotify, scene, performance &amp; clock</span>
+          </button>
+          <button class="gallery-item reveal" data-cat="ui" data-src="assets/img/multiplayer.webp" data-title="Multiplayer — custom server list">
+            <img src="assets/img/multiplayer.webp" alt="Nova Client custom multiplayer server list with live ping and players" loading="lazy" width="1280" height="720">
+            <span class="gi-cap">Multiplayer — live ping, players &amp; MOTD</span>
+          </button>
+          <button class="gallery-item reveal" data-cat="ui" data-src="assets/img/singleplayer.webp" data-title="Singleplayer — world cards">
+            <img src="assets/img/singleplayer.webp" alt="Nova Client custom singleplayer world list" loading="lazy" width="1280" height="720">
+            <span class="gi-cap">Singleplayer — world cards</span>
+          </button>
+          <button class="gallery-item reveal" data-cat="ui" data-src="assets/img/basefinding.webp" data-title="Base Finding modules">
+            <img src="assets/img/basefinding.webp" alt="ClickGUI Base Finding page with BaseHunter, ESP and finders" loading="lazy" width="1280" height="720">
+            <span class="gi-cap">Base Finding — modules &amp; BETA labels</span>
+          </button>
+          <button class="gallery-item reveal" data-cat="ingame" data-src="assets/img/skybox-night.webp" data-title="Skybox — night theme">
+            <img src="assets/img/skybox-night.webp" alt="Nova custom night skybox with stars and crescent moon in Minecraft" loading="lazy" width="1280" height="720">
+            <span class="gi-cap">Skybox — custom day / night dome</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- DOWNLOAD -->
+    <section class="section" id="download">
+      <div class="container">
+        <div class="section-head center reveal">
+          <div class="kicker"><span class="dot"></span> DOWNLOAD</div>
+          <h2>Get <em>Nova Client</em></h2>
+          <p>Choose the Windows installer or the portable ZIP. Both include Nova Launcher, Nova Client, Fabric API and a bundled Java 25 runtime.</p>
+        </div>
+
+        <div class="download-grid">
+          <article class="dl-card dl-primary reveal">
+            <div class="dl-head">
+              <div class="dl-icon"><img src="assets/img/icon.png" alt="" width="56" height="56"></div>
+              <div>
+                <span class="tag green">RECOMMENDED</span>
+                <h3>Windows Installer</h3>
+              </div>
+            </div>
+            <p class="dl-file">NovaClient-Setup-0.1.0-alpha.exe <span>· 49 MB</span></p>
+            <ul class="check-list">
+              <li>Installs to <code>%LOCALAPPDATA%\Programs\Nova Client</code></li>
+              <li>Creates Desktop and Start Menu shortcuts</li>
+              <li>Optional launch right after installation</li>
+              <li>Includes portable package: launcher, mod, runtime &amp; README</li>
+            </ul>
+            <a class="btn btn-primary btn-block btn-lg" href="https://github.com/ProredniEnder/NovaClient/releases/download/v0.1.0-alpha/NovaClient-Setup-0.1.0-alpha.exe">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42l3.3 3.3V4a1 1 0 0 1 1-1Zm-7 15a1 1 0 0 1 1 1v1h12v-1a1 1 0 1 1 2 0v1.5A1.5 1.5 0 0 1 18.5 22h-13A1.5 1.5 0 0 1 4 20.5V19a1 1 0 0 1 1-1Z"/></svg>
+              Download Setup (.exe)
+            </a>
+          </article>
+
+          <article class="dl-card reveal">
+            <div class="dl-head">
+              <div class="dl-icon alt">
+                <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="currentColor" d="M4 4h10l2 2h4v14H4V4Zm2 2v12h12V8h-3.17l-2-2H6Zm6 3 4 4h-2.5v3h-3v-3H8l4-4Z"/></svg>
+              </div>
+              <div>
+                <span class="tag cyan">PORTABLE</span>
+                <h3>Portable ZIP</h3>
+              </div>
+            </div>
+            <p class="dl-file">NovaClient-Friend.zip <span>· 51 MB</span></p>
+            <ul class="check-list">
+              <li>Extract anywhere — no installation needed</li>
+              <li>Run <code>Start Nova.bat</code> to open the Setup Wizard</li>
+              <li>Bundled Java 25 runtime — no Java install required</li>
+              <li>Easy to share with friends</li>
+            </ul>
+            <a class="btn btn-ghost btn-block btn-lg" href="https://github.com/ProredniEnder/NovaClient/releases/download/v0.1.0-alpha/NovaClient-Friend.zip">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42l3.3 3.3V4a1 1 0 0 1 1-1Zm-7 15a1 1 0 0 1 1 1v1h12v-1a1 1 0 1 1 2 0v1.5A1.5 1.5 0 0 1 18.5 22h-13A1.5 1.5 0 0 1 4 20.5V19a1 1 0 0 1 1-1Z"/></svg>
+              Download Portable ZIP
+            </a>
+          </article>
+        </div>
+
+        <div class="req-grid reveal">
+          <div class="req-item">
+            <span class="req-ico"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3 5h18v11H3V5Zm2 2v7h14V7H5Zm5 11h4v2h-4v-2Z"/></svg></span>
+            <div><strong>Windows 10 / 11 (64-bit)</strong><span>Desktop app with bundled Java 25 runtime</span></div>
+          </div>
+          <div class="req-item">
+            <span class="req-ico"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm6.9 6h-2.6a15.5 15.5 0 0 0-1.4-3.1A8 8 0 0 1 18.9 8ZM12 4c.8 1.1 1.5 2.5 1.9 4h-3.8C10.5 6.5 11.2 5.1 12 4ZM4.3 14a7.9 7.9 0 0 1 0-4h3a16 16 0 0 0 0 4h-3Zm.8 2h2.6c.3 1.1.8 2.2 1.4 3.1A8 8 0 0 1 5.1 16Zm2.6-8H5.1a8 8 0 0 1 4-3.1C8.5 5.8 8 6.9 7.7 8ZM12 20c-.8-1.1-1.5-2.5-1.9-4h3.8c-.4 1.5-1.1 2.9-1.9 4Zm2.3-6H9.7a14 14 0 0 1 0-4h4.6a14 14 0 0 1 0 4Zm.6 5.1c.6-.9 1.1-2 1.4-3.1h2.6a8 8 0 0 1-4 3.1ZM16.7 14a16 16 0 0 0 0-4h3a7.9 7.9 0 0 1 0 4h-3Z"/></svg></span>
+            <div><strong>Official Minecraft Launcher</strong><span>Microsoft account with Minecraft: Java Edition</span></div>
+          </div>
+          <div class="req-item">
+            <span class="req-ico"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 0 0-9 9 9 9 0 0 0 13.5 7.8l-1.1-1.8A7 7 0 1 1 19 12h-2.2l3.6 4L24 12h-3a9 9 0 0 0-9-9Z"/></svg></span>
+            <div><strong>Internet connection</strong><span>First setup downloads Fabric, mods and libraries</span></div>
+          </div>
+        </div>
+
+        <div class="note-box reveal">
+          <strong>Installer note:</strong> the Setup EXE is unsigned. On PCs with Windows <em>Smart App Control</em> turned on, Windows may block it — either use the portable ZIP or turn Smart App Control off in Windows Security. On first run choose Optimized or Vanilla, pick your UI, click <em>Install &amp; Continue</em>, then <em>Launch</em>.
+        </div>
+
+        <div class="dl-links reveal">
+          <a href="https://github.com/ProredniEnder/NovaClient/releases" target="_blank" rel="noopener">All releases &amp; changelog</a>
+          <span>·</span>
+          <a href="https://github.com/ProredniEnder/NovaClient" target="_blank" rel="noopener">Full source code on GitHub</a>
+          <span>·</span>
+          <a href="https://github.com/ProredniEnder/NovaClient/blob/main/installer/NovaClient.iss" target="_blank" rel="noopener">Inno Setup installer script</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section section-alt" id="faq">
+      <div class="container narrow">
+        <div class="section-head center reveal">
+          <div class="kicker"><span class="dot"></span> FAQ</div>
+          <h2>Good to <em>know</em></h2>
+        </div>
+        <div class="faq-list reveal">
+          <details>
+            <summary>Is Nova Client free and open source?</summary>
+            <p>Yes. Nova Client is free to download and the full source code — the Fabric mod, the Nova Launcher and the Inno Setup installer script — is published on <a href="https://github.com/ProredniEnder/NovaClient" target="_blank" rel="noopener">GitHub</a>.</p>
+          </details>
+          <details>
+            <summary>Do I need to install Java, Fabric or the Fabric API manually?</summary>
+            <p>No. The bundled package includes a Java 25 runtime for Nova Launcher, and the Setup Wizard creates the <code>fabric-loader-26.2</code> profile and installs Nova Client, Fabric API and the optional performance mods automatically.</p>
+          </details>
+          <details>
+            <summary>How does the one-click Launch work?</summary>
+            <p>When you click <strong>Launch</strong>, Nova Launcher prepares Fabric 26.2, Nova Client, Fabric API and performance mods, then opens the official Minecraft Launcher, selects the Fabric 26.2 profile and presses the green Play button for you. You can also use the <strong>Official Launcher</strong> button to simply open the launcher and choose manually.</p>
+          </details>
+          <details>
+            <summary>Is it compatible with DonutSMP and other servers?</summary>
+            <p>Nova Client targets Minecraft 26.2 Fabric and includes a DonutSMP Mode, BaseHunter, Donut Region map and Staff Detector. Always follow the rules of the server you play on — some servers may restrict certain client modifications.</p>
+          </details>
+          <details>
+            <summary>Why does Windows Smart App Control block the Setup EXE?</summary>
+            <p>The installer is not code-signed. If Windows Smart App Control is enabled, it can block unsigned executables. Use the portable ZIP and run <code>Start Nova.bat</code>, or turn Smart App Control off in Windows Security.</p>
+          </details>
+          <details>
+            <summary>What are the BETA modules?</summary>
+            <p>Sus Chunks, Chunk Loader and Trajectories are listed with a BETA badge and are intentionally inactive. Clicking their toggle shows “Beta — currently inactive”; pearl throw prediction has been removed from Trajectories.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="#top">
+          <img src="assets/img/icon.png" alt="" width="40" height="40">
+          <span class="brand-text">Nova Client</span>
+        </a>
+        <p>A lightweight PvP &amp; DonutSMP client for Minecraft 26.2 Fabric with its own one-click Windows launcher.</p>
+        <div class="footer-meta"><span>v0.1.0-alpha</span><span>Minecraft 26.2</span><span>Fabric</span></div>
+      </div>
+      <div class="footer-col">
+        <h4>Product</h4>
+        <a href="#launcher">Launcher</a>
+        <a href="#features">Features</a>
+        <a href="#gallery">Screenshots</a>
+        <a href="#download">Download</a>
+      </div>
+      <div class="footer-col">
+        <h4>Resources</h4>
+        <a href="https://github.com/ProredniEnder/NovaClient" target="_blank" rel="noopener">Source code</a>
+        <a href="https://github.com/ProredniEnder/NovaClient/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/ProredniEnder/NovaClient/blob/main/installer/NovaClient.iss" target="_blank" rel="noopener">Installer script</a>
+        <a href="https://github.com/ProredniEnder/NovaClient/blob/main/README.md" target="_blank" rel="noopener">Documentation</a>
+      </div>
+      <div class="footer-col">
+        <h4>Legal</h4>
+        <span>Not an official Minecraft product.</span>
+        <span>Not approved by or associated with Mojang or Microsoft.</span>
+        <span>Fonts: Nunito &amp; Crimson Text (SIL OFL 1.1).</span>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>© <span id="year">2026</span> ProredniEnder · Nova Client</span>
+      <span>Built for Minecraft 26.2 · Fabric</span>
+    </div>
+  </footer>
+
+  <!-- LIGHTBOX -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot viewer" hidden>
+    <button class="lb-close" id="lbClose" aria-label="Close viewer">×</button>
+    <button class="lb-prev" id="lbPrev" aria-label="Previous screenshot">‹</button>
+    <figure class="lb-figure">
+      <img id="lbImage" src="" alt="">
+      <figcaption id="lbCaption"></figcaption>
+    </figure>
+    <button class="lb-next" id="lbNext" aria-label="Next screenshot">›</button>
+  </div>
+
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

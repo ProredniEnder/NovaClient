@@ -9,6 +9,8 @@ All code and icons in this project are original; the bundled fonts are SIL OFL (
 
 ## Download (Nova Client Setup) and GitHub
 
+- **Website:** **[proredniender.github.io/NovaClient](https://proredniender.github.io/NovaClient/)** — feature tour, screenshots and downloads.
+- **Showcase video (1080p60):** **[NovaClient-Launcher-Showcase-1080p60.mp4](https://github.com/ProredniEnder/NovaClient/releases/download/v0.1.0-alpha/NovaClient-Launcher-Showcase-1080p60.mp4)**.
 - **Windows installer (recommended):** download `NovaClient-Setup-0.1.0-alpha.exe` from the **[Releases](https://github.com/ProredniEnder/NovaClient/releases)** page, run it, pick an install folder and finish. The installer creates Desktop and Start Menu shortcuts ("Nova Client" and "Run Setup Wizard") and can launch Nova Launcher right away.
 - **Portable package (no install, no Java/Gradle/Fabric installer required):** download `NovaClient-Friend.zip` from **[Releases](https://github.com/ProredniEnder/NovaClient/releases)**, extract it anywhere and run `Start Nova.bat`. The zip contains `NovaLauncher.jar`, the Nova mod, Fabric API, performance mods, a bundled Java 25 runtime and `Start Nova.bat`; the first launch opens the Setup Wizard.
 - **Full source code:** this repository — the mod (`src/`), the launcher (`launcher/src/`, `launcher/resources/`), the installer script (`installer/`), Gradle configuration and scripts (`make-friend.ps1`, `make-installer.bat`, `launcher/build.bat`, ...).
@@ -17,6 +19,7 @@ All code and icons in this project are original; the bundled fonts are SIL OFL (
   - `launcher\build.bat` — builds `launcher\NovaLauncher.jar`
   - `make-friend.bat` — builds the portable package `dist\NovaClient\` and `dist\NovaClient-Friend.zip`
   - `make-installer.bat` — builds `dist\NovaClient-Setup-0.1.0-alpha.exe` (requires [Inno Setup 7](https://jrsoftware.org/isinfo.php), i.e. `ISCC.exe` on PATH or in the default install folder)
+- **Website source:** `docs/` (static HTML/CSS/JS, served via GitHub Pages).
 
 ---
 

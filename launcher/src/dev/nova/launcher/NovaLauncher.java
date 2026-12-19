@@ -102,7 +102,7 @@ public final class NovaLauncher extends JFrame {
 	}
 
 	private static final List<Feature> CLIENT_FEATURES = List.of(
-		new Feature("16 modules", "Auras, Free Look, Slow Hand, Bypass"),
+		new Feature("33 modules", "BaseHunter, ESP, Auras, ClickGUI & more"),
 		new Feature("8 visual themes", "Day + night skyboxes, home & loading"),
 		new Feature("Smooth ClickGUI", "10 palettes, list / grid view"),
 		new Feature("HUD Editor", "7 elements + adjustable UI scale"),
@@ -769,7 +769,7 @@ public final class NovaLauncher extends JFrame {
 		// chips
 		double cx = hx + 404;
 		cx = drawChip(g, cx, btnY + 11, "v0.1.0-alpha", SUCCESS, null);
-		cx = drawChip(g, cx, btnY + 11, "16 modules", ACCENT_L, null);
+		cx = drawChip(g, cx, btnY + 11, "33 modules", ACCENT_L, null);
 		drawChip(g, cx, btnY + 11, "Fabric 26.2", WARN, null);
 
 		// ---- izbira verzije / profila Minecrafta (npr. Fabric 26.2, 1.21.11, 26.4.1 ...)
