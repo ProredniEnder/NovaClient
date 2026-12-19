@@ -1,0 +1,15 @@
+# Gradle / build outputs
+.gradle/
+build/
+launcher/out/
+launcher/NovaLauncher.jar
+run/
+dist/
+*.lnk
+
+# Local launcher settings (machine specific paths / preferences)
+launcher/launcher.properties
+
+# Research / third-party reference material and generated screenshots
+research/
+*.log

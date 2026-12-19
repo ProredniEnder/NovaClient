@@ -1,0 +1,62 @@
+{
+	"minecraft": "26.2",
+	"loader": "fabric",
+	"mods": [
+		{
+			"slug": "sodium",
+			"name": "Sodium",
+			"version": "mc26.2-0.9.4-fabric",
+			"description": "Modern rendering engine — huge FPS boost."
+		},
+		{
+			"slug": "lithium",
+			"name": "Lithium",
+			"version": "mc26.2-0.25.3-fabric",
+			"description": "Optimizes game logic (ticks, physics, AI) without changing behaviour."
+		},
+		{
+			"slug": "ferrite-core",
+			"id": "ferritecore",
+			"name": "FerriteCore",
+			"version": "9.0.0-fabric",
+			"description": "Reduces memory (RAM) usage and GC pauses."
+		},
+		{
+			"slug": "immediatelyfast",
+			"name": "ImmediatelyFast",
+			"version": "1.16.6+26.2-fabric",
+			"description": "Speeds up immediate-mode rendering (HUD, entities, UI)."
+		},
+		{
+			"slug": "entityculling",
+			"name": "EntityCulling",
+			"version": "1.12.3",
+			"description": "Skips rendering entities you cannot see (behind obstacles)."
+		},
+		{
+			"slug": "moreculling",
+			"name": "MoreCulling",
+			"version": "1.8.4",
+			"description": "Extra block culling (leaves, glass, snow...). Requires Cloth Config.",
+			"requires": ["cloth-config"]
+		},
+		{
+			"slug": "cloth-config",
+			"name": "Cloth Config",
+			"version": "26.2.171+fabric",
+			"description": "Library required by MoreCulling."
+		},
+		{
+			"slug": "krypton",
+			"name": "Krypton",
+			"version": "0.3.1",
+			"description": "Optimizes the networking stack (packets, encryption)."
+		},
+		{
+			"slug": "badoptimizations",
+			"name": "BadOptimizations",
+			"version": "3.0.2",
+			"description": "Micro-optimizations for rendering and decisions."
+		}
+	]
+}

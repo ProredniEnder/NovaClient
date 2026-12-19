@@ -1,0 +1,42 @@
+{
+  "menu_music": {
+    "sounds": [
+      { "name": "nova:menu_music", "stream": true }
+    ]
+  },
+  "ui_open": {
+    "sounds": [
+      { "name": "nova:ui_open" }
+    ]
+  },
+  "ui_close": {
+    "sounds": [
+      { "name": "nova:ui_close" }
+    ]
+  },
+  "ui_click": {
+    "sounds": [
+      { "name": "nova:ui_click" }
+    ]
+  },
+  "toggle_on": {
+    "sounds": [
+      { "name": "nova:toggle_on" }
+    ]
+  },
+  "toggle_off": {
+    "sounds": [
+      { "name": "nova:toggle_off" }
+    ]
+  },
+  "notify": {
+    "sounds": [
+      { "name": "nova:notify" }
+    ]
+  },
+  "found": {
+    "sounds": [
+      { "name": "nova:found" }
+    ]
+  }
+}

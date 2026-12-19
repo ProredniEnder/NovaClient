@@ -1,0 +1,332 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+version = project.version
+group = project.group
+
+base {
+	archivesName = 'nova-client'
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+def curatedModsFile = file('src/main/resources/assets/nova/curated_mods.json')
+def devModsDir = file('run/mods')
+def sha1Of = { File f ->
+	java.security.MessageDigest.getInstance('SHA-1').digest(f.bytes).encodeHex().toString()
+}
+def urlEnc = { String s -> java.net.URLEncoder.encode(s, 'UTF-8') }
+def httpGet = { String url, int readTimeout ->
+	def c = (java.net.HttpURLConnection) new URL(url).openConnection()
+	c.setRequestProperty('User-Agent', 'NovaClient-Gradle/0.1.0 (dev build; local)')
+	c.setConnectTimeout(15000)
+	c.setReadTimeout(readTimeout)
+	c
+}
+
+// ---------------------------------------------------------------------------
+//  downloadPerfMods — potegne izbrane FPS module (Modrinth) v run/mods
+// ---------------------------------------------------------------------------
+tasks.register('downloadPerfMods') {
+	group = 'nova'
+	description = 'Downloads curated performance mods for MC 26.2 (Fabric) into run/mods.'
+	inputs.file(curatedModsFile)
+	doLast {
+		devModsDir.mkdirs()
+		def manifestFile = new File(devModsDir, '.nova-manifest.json')
+		def manifest = manifestFile.exists() ? new JsonSlurper().parse(manifestFile) : [:]
+		def curated = new JsonSlurper().parse(curatedModsFile)
+		def mc = curated.minecraft
+		curated.mods.each { entry ->
+			def slug = entry.slug
+			def wanted = entry.version
+			try {
+				def url = "https://api.modrinth.com/v2/project/${slug}/version?game_versions=${urlEnc('["' + mc + '"]')}&loaders=${urlEnc('["fabric"]')}"
+				def conn = httpGet(url, 30000)
+				def versions = new JsonSlurper().parse(conn.inputStream)
+				conn.disconnect()
+				if (!versions) {
+					logger.warn("[Nova] No ${mc} Fabric version found for ${slug}")
+					return
+				}
+				def ver = versions.find { it.version_number == wanted } ?: versions.find { it.version_type == 'release' } ?: versions[0]
+				if (ver.version_number != wanted) {
+					logger.warn("[Nova] ${slug}: pinned ${wanted} not found, using ${ver.version_number}")
+				}
+				def f = ver.files.find { it.primary } ?: ver.files[0]
+				def target = new File(devModsDir, f.filename)
+				def prev = manifest[slug]
+				if (prev && prev.filename != f.filename) {
+					new File(devModsDir, prev.filename).delete()
+				}
+				boolean ok = target.exists() && target.length() == (f.size as long) && sha1Of(target) == f.hashes.sha1
+				if (!ok) {
+					logger.lifecycle("[Nova] Downloading ${entry.name} ${ver.version_number} ...")
+					def c2 = httpGet(f.url, 180000)
+					target.withOutputStream { out -> c2.inputStream.withCloseable { it.transferTo(out) } }
+					c2.disconnect()
+				} else {
+					logger.lifecycle("[Nova] ${entry.name} already in run/mods (${f.filename})")
+				}
+				manifest[slug] = [filename: f.filename, version: ver.version_number, name: entry.name, url: f.url, sha1: f.hashes.sha1]
+			} catch (Exception e) {
+				logger.warn("[Nova] Could not fetch ${slug}: ${e.message} (continuing without it)")
+			}
+		}
+		manifestFile.text = JsonOutput.prettyPrint(JsonOutput.toJson(manifest))
+	}
+}
+
+// ---------------------------------------------------------------------------
+//  installPerfMods — skopira FPS module v pravi .minecraft/mods
+//  Uporaba: gradlew installPerfMods  (ali -PmodsDir="D:/.../mods")
+// ---------------------------------------------------------------------------
+tasks.register('installPerfMods') {
+	group = 'nova'
+	description = 'Copies the curated performance mods into .minecraft/mods (override with -PmodsDir=...).'
+	dependsOn 'downloadPerfMods'
+	doLast {
+		def dirProp = project.findProperty('modsDir')
+		def appData = System.getenv('APPDATA')
+		def targetDir = dirProp ? file(dirProp) : new File(appData ?: System.getProperty('user.home'), '.minecraft/mods')
+		targetDir.mkdirs()
+		def devManifestFile = new File(devModsDir, '.nova-manifest.json')
+		if (!devManifestFile.exists()) {
+			throw new GradleException('run/mods/.nova-manifest.json missing — downloadPerfMods failed?')
+		}
+		def devManifest = new JsonSlurper().parse(devManifestFile)
+		def targetManifestFile = new File(targetDir, '.nova-manifest.json')
+		def targetManifest = targetManifestFile.exists() ? new JsonSlurper().parse(targetManifestFile) : [:]
+		int copied = 0
+		devManifest.each { slug, info ->
+			def src = new File(devModsDir, info.filename)
+			if (!src.exists()) {
+				logger.warn("[Nova] Missing ${info.filename} in run/mods, skipping")
+				return
+			}
+			def prev = targetManifest[slug]
+			if (prev && prev.filename != info.filename) {
+				new File(targetDir, prev.filename).delete()
+			}
+			def dst = new File(targetDir, info.filename)
+			if (!dst.exists() || sha1Of(dst) != info.sha1) {
+				dst.bytes = src.bytes
+				copied++
+			}
+			targetManifest[slug] = info
+		}
+		targetManifestFile.text = JsonOutput.prettyPrint(JsonOutput.toJson(targetManifest))
+		logger.lifecycle("[Nova] Installed ${devManifest.size()} performance mods to ${targetDir} (${copied} newly copied).")
+		logger.lifecycle('[Nova] Za igranje potrebuješ Fabric Loader 0.20.1+ za Minecraft 26.2 (npr. Fabric installer ali Modrinth/Prism launcher).')
+	}
+}
+
+// ---------------------------------------------------------------------------
+//  installClient — skopira Nova jar + Fabric API + FPS module v .minecraft/mods
+//  Uporaba: gradlew installClient  (ali -PmodsDir="D:/.../mods")
+//  Nato v uradnem launcherju zaženi Fabric profil za Minecraft 26.2.
+// ---------------------------------------------------------------------------
+tasks.register('installClient') {
+	group = 'nova'
+	description = 'Copies Nova jar, Fabric API and curated performance mods into .minecraft/mods (override with -PmodsDir=...).'
+	dependsOn 'build', 'downloadPerfMods'
+	doLast {
+		def dirProp = project.findProperty('modsDir')
+		def appData = System.getenv('APPDATA')
+		def targetDir = dirProp ? file(dirProp) : new File(appData ?: System.getProperty('user.home'), '.minecraft/mods')
+		targetDir.mkdirs()
+		def fabricApiFileName = null
+
+		// 1) Nova Client jar
+		def novaJar = tasks.named('jar').get().archiveFile.get().asFile
+		if (!novaJar.exists()) {
+			throw new GradleException("Nova jar not found: ${novaJar}")
+		}
+		copy { from novaJar; into targetDir }
+		logger.lifecycle("[Nova] Copied ${novaJar.name} -> ${targetDir}")
+
+		// 2) Fabric API (iz Modrintha, enaka verzija kot v gradle.properties)
+		def mc = project.minecraft_version
+		def fapiWanted = project.fabric_api_version
+		try {
+			def url = "https://api.modrinth.com/v2/project/fabric-api/version?game_versions=${urlEnc('["' + mc + '"]')}&loaders=${urlEnc('["fabric"]')}"
+			def conn = httpGet(url, 30000)
+			def versions = new JsonSlurper().parse(conn.inputStream)
+			conn.disconnect()
+			def ver = versions.find { it.version_number == fapiWanted } ?: versions.find { it.version_type == 'release' } ?: versions[0]
+			if (ver != null) {
+				def f = ver.files.find { it.primary } ?: ver.files[0]
+				fabricApiFileName = f.filename
+				// odstrani morebitne stare/duplicirane fabric-api jarove (drugace konflikt pri zagonu)
+				targetDir.listFiles()?.each { existing ->
+					if (existing.isFile() && existing.name.startsWith('fabric-api-') && existing.name.endsWith('.jar') && existing.name != f.filename) {
+						existing.delete()
+					}
+				}
+				def dst = new File(targetDir, f.filename)
+				if (!dst.exists() || sha1Of(dst) != f.hashes.sha1) {
+					logger.lifecycle("[Nova] Downloading Fabric API ${ver.version_number} ...")
+					def c2 = httpGet(f.url, 180000)
+					dst.withOutputStream { out -> c2.inputStream.withCloseable { it.transferTo(out) } }
+					c2.disconnect()
+				}
+				logger.lifecycle("[Nova] Fabric API ready: ${f.filename}")
+			}
+		} catch (Exception e) {
+			logger.warn("[Nova] Could not download Fabric API: ${e.message}. Install it manually from Modrinth (fabric-api ${fapiWanted}).")
+		}
+
+		// 3) Izbrani FPS moduli (iz run/mods manifesta)
+		def devManifestFile = new File(devModsDir, '.nova-manifest.json')
+		if (devManifestFile.exists()) {
+			def devManifest = new JsonSlurper().parse(devManifestFile)
+			int copied = 0
+			devManifest.each { slug, info ->
+				def src = new File(devModsDir, info.filename)
+				if (!src.exists()) {
+					return
+				}
+				def dst = new File(targetDir, info.filename)
+				if (!dst.exists() || sha1Of(dst) != info.sha1) {
+					dst.bytes = src.bytes
+					copied++
+				}
+			}
+			logger.lifecycle("[Nova] Performance mods: ${devManifest.size()} in ${targetDir} (${copied} newly copied).")
+		}
+
+		// 4) Uradni Fabric 26.2 profili z locenim gameDir (npr. .minecraft\installations\fabric-loader-26.2)
+		//    dobijo iste modе (Nova + Fabric API + FPS moduli), da lahko igras na DonutSMP z uradnim launcherjem.
+		try {
+			def appData2 = System.getenv('APPDATA') ?: System.getProperty('user.home')
+			def mcRoot = new File(appData2, '.minecraft')
+			def lpFile = new File(mcRoot, 'launcher_profiles.json')
+			if (lpFile.exists()) {
+				def root = new JsonSlurper().parse(lpFile)
+				def profiles = root.profiles
+				if (profiles instanceof Map) {
+					profiles.each { pkey, prof ->
+						try {
+							if (!(prof instanceof Map)) {
+								return
+							}
+							def lvid = prof.lastVersionId?.toString() ?: ''
+							def gd = prof.gameDir?.toString()
+							def pname = prof.name?.toString() ?: ''
+							// nikoli ne nalagaj Nova modov v tuje kliente (npr. Kuro profil)
+							if ((pkey + ' ' + pname + ' ' + (gd ?: '')).toLowerCase().contains('kuro')) {
+								return
+							}
+							if (gd && lvid.startsWith('fabric-loader-') && lvid.contains('26.2')) {
+								def pmods = new File(gd, 'mods')
+								pmods.mkdirs()
+								int n = 0
+								// pocisti stare fabric-api jarove v tem profilu
+								if (fabricApiFileName != null) {
+									pmods.listFiles()?.each { existing ->
+										if (existing.isFile() && existing.name.startsWith('fabric-api-') && existing.name.endsWith('.jar') && existing.name != fabricApiFileName) {
+											existing.delete()
+										}
+									}
+								}
+								def names = []
+								names << novaJar.name
+								if (fabricApiFileName != null) {
+									names << fabricApiFileName
+								}
+								def mf = new File(devModsDir, '.nova-manifest.json')
+								if (mf.exists()) {
+									try {
+										def mm = new JsonSlurper().parse(mf)
+										mm.each { slug, info -> if (info?.filename) { names << info.filename.toString() } }
+									} catch (Exception ignored2) {
+									}
+								}
+								names.unique().each { fn ->
+									def src = new File(targetDir, fn)
+									if (src.exists()) {
+										def dst = new File(pmods, fn)
+										if (!dst.exists() || dst.length() != src.length() || dst.lastModified() < src.lastModified()) {
+											dst.bytes = src.bytes
+											n++
+										}
+									}
+								}
+								logger.lifecycle("[Nova] Official profile '${pkey}' -> ${pmods} (${n} files updated)")
+							}
+						} catch (Exception ignored3) {
+						}
+					}
+				}
+			}
+		} catch (Exception e) {
+			logger.warn("[Nova] Could not sync profile gameDirs: ${e.message}")
+		}
+		logger.lifecycle('')
+		logger.lifecycle('[Nova] ===== Kako igrati multiplayer z pravim racunom =====')
+		logger.lifecycle('[Nova] 1. Namesti Fabric Loader za Minecraft 26.2 (https://fabricmc.net/use/installer/).')
+		logger.lifecycle('[Nova] 2. V uradnem Minecraft launcherju zaženi profil "fabric-loader-26.2".')
+		logger.lifecycle('[Nova] 3. Modovi so ze v mapi mods (Nova + Fabric API + FPS moduli).')
+		logger.lifecycle('[Nova] Opomba: "gradlew runClient" uporablja offline dev racun, zato ga online serverji (DonutSMP, mcpvp) zavrnejo.')
+	}
+}
+
+tasks.matching { it.name == 'runClient' }.configureEach {
+	dependsOn 'downloadPerfMods'
+	if (project.hasProperty('novaSelftest')) {
+		systemProperty 'nova.selftest', 'true'
+	}
+	if (project.hasProperty('novaQuick')) {
+		systemProperty 'nova.selftest.quick', 'true'
+	}
+	if (project.hasProperty('novaMenus')) {
+		systemProperty 'nova.selftest.menus', 'true'
+	}
+	if (project.hasProperty('novaMpTest')) {
+		systemProperty 'nova.mptest', 'true'
+	}
+}
+
+loom {
+	runs {
+		client {
+			vmArg '-XX:+UseG1GC'
+			// 26.2 privzeto poskusi Vulkan; na tej napravi (in za Sodium/večino shader modov)
+			// je OpenGL bolj stabilen. Lahko odstraniš, če želiš testirati Vulkan.
+			programArgs '--graphicsBackend', 'opengl'
+		}
+	}
+}
+
+processResources {
+	def version = project.version
+	inputs.property 'version', version
+
+	filesMatching('fabric.mod.json') {
+		expand 'version': version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+	it.options.encoding = 'UTF-8'
+}
+
+java {
+	withSourcesJar()
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+tasks.register('javaVersion') {
+	group = 'nova'
+	doLast { println "Gradle JVM: ${System.getProperty('java.version')} @ ${System.getProperty('java.home')}" }
+}

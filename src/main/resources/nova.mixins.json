@@ -1,0 +1,32 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "dev.nova.client.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"LightmapRenderStateExtractorMixin",
+		"EntityTurnMixin",
+		"CameraFreeLookMixin",
+		"LocalPlayerAccessor",
+		"PlayerTabOverlayAccessor",
+		"SkyRendererMixin",
+		"FogRendererMixin",
+		"LevelLoadingScreenMixin",
+		"ConnectScreenMixin",
+		"TitleScreenMixin",
+		"JoinMultiplayerScreenMixin",
+		"SelectWorldScreenMixin",
+		"WeatherEffectRendererMixin",
+		"LivingEntitySwingMixin",
+		"LocalPlayerSpoofMixin",
+		"ClientPacketListenerTeleportMixin",
+		"ClientPacketListenerChunkMixin",
+		"MinecraftUseDelayMixin",
+		"GuiPauseScreenMixin",
+		"HudPauseHideMixin",
+		"HandPauseHideMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}
