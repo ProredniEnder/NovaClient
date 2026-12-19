@@ -1,76 +1,76 @@
-# Načrt arhitekture + MVP — Minecraft 26.2 client (Prestige-style)
+# Architecture + MVP plan — Minecraft 26.2 client (Prestige-style)
 
-> Delovni dokument. Cilj: Fabric mod za Minecraft 26.2, ki po UX in funkcionalnosti sledi
-> Prestige Clientu (ghost client) in tehničnim vzorcem, ki smo jih videli pri Kuro+.
-> Vsa koda in asseti bodo originalni — Prestige je proprietary, Kuro+ uporabljamo samo kot učni vir.
-
----
-
-## 1. Cilji in obseg
-
-**Vizija:** moderen, hiter in lep PvP client za Minecraft 26.2 z:
-- glass/dark ClickGUI z sidebar kategorijami, iskanjem, list/grid pogledom in razširljivimi nastavitvami
-- modul sistemom (Combat, Movement, Render, Misc, HUD, Client) z nastavitvami, keybindi in configi
-- HUD editorjem in temami
-- kasneje: cloud configi, script engine, licenčni loader, po potrebi injectable build
-
-**Obseg MVP (faza 0–3):**
-- Fabric mod samo za **26.2** (ni multi-version abstrakcije na začetku)
-- delujoč core framework + ClickGUI + HUD + ~15 modulov (glej §7)
-- testiranje na lastnem/testnem strežniku (ne ciljamo na obhod anti-cheata v MVP)
-
-**Izven obsega MVP:** Auto Crystal/Anchor/Totem suite, Mace/Spear/Donut moduli, cloud configi,
-script engine, injektor, streamproof, self-destruct, licenciranje, multi-version.
+> Working document. Goal: a Fabric mod for Minecraft 26.2 that follows Prestige Client (ghost client) in UX and
+> functionality and the technical patterns we saw in Kuro+.
+> All code and assets will be original — Prestige is proprietary, Kuro+ is used only as a learning reference.
 
 ---
 
-## 2. Izhodišča (kaj smo se naučili)
+## 1. Goals and scope
 
-### Prestige Client (prestigeclient.vip + UI videa)
-| Tema | Ugotovitev |
+**Vision:** a modern, fast and beautiful PvP client for Minecraft 26.2 with:
+- a glass/dark ClickGUI with sidebar categories, search, list/grid view and expandable settings
+- a module system (Combat, Movement, Render, Misc, HUD, Client) with settings, keybinds and configs
+- a HUD editor and themes
+- later: cloud configs, script engine, license loader, injectable build if needed
+
+**MVP scope (phases 0–3):**
+- a Fabric mod for **26.2 only** (no multi-version abstraction at the start)
+- working core framework + ClickGUI + HUD + ~15 modules (see §7)
+- testing on our own/test server (no anti-cheat bypass goals in the MVP)
+
+**Out of MVP scope:** Auto Crystal/Anchor/Totem suite, Mace/Spear/Donut modules, cloud configs,
+script engine, injector, streamproof, self-destruct, licensing, multi-version.
+
+---
+
+## 2. Starting points (what we learned)
+
+### Prestige Client (prestigeclient.vip + UI videos)
+| Topic | Finding |
 |---|---|
-| Produkt | Ghost client: Fabric mod (€4/mes, €10.99 lifetime) + Injectable (€13/mes, €30 lifetime) |
-| Verzije | 1.21–26.1.2 oglašeno; changelog: 26.2/26.3 Vulkan API, Lunar 1.21.11–26.3 (dec. 2026) |
-| Mod UI | Sidebar: Combat 39, Mace 13, Misc 26, Movement 11, Spear 4, Visual 24; zatem Settings, Theme, Configs, Socials, Keybinds. Menu bind Right Shift. |
-| Injection UI | Legit / Semi-Rage / Visuals / Misc / Configs / Scripts / Socials / Themes / Settings; menu bind Shift; Legit/Cheat tagi + blatantness meter |
+| Product | Ghost client: Fabric mod (€4/mo, €10.99 lifetime) + Injectable (€13/mo, €30 lifetime) |
+| Versions | 1.21–26.1.2 advertised; changelog: 26.2/26.3 Vulkan API, Lunar 1.21.11–26.3 (Dec 2026) |
+| Mod UI | Sidebar: Combat 39, Mace 13, Misc 26, Movement 11, Spear 4, Visual 24; then Settings, Theme, Configs, Socials, Keybinds. Menu bind Right Shift. |
+| Injection UI | Legit / Semi-Rage / Visuals / Misc / Configs / Scripts / Socials / Themes / Settings; menu bind Shift; Legit/Cheat tags + blatantness meter |
 | Module settings | Bool, slider (min–max, randomized delay), enum, keybind, color picker (hex), chance, TPS sync, reaction time + jitter |
-| UX | List/grid toggle, iskanje, gamemode filtri, 25 glass tem, public/personal configi s tagi in števci prenosov, HUD editor, notifikacije |
-| Injection tehnika | Rust injector, manual map, JVMTI retransform, early hook, self-erase/self-destruct, streamproof, crash dump off |
+| UX | List/grid toggle, search, gamemode filters, 25 glass themes, public/personal configs with tags and download counters, HUD editor, notifications |
+| Injection technique | Rust injector, manual map, JVMTI retransform, early hook, self-erase/self-destruct, streamproof, crash dump off |
 
-### Kuro+ (javni 26.2 JAR — tehnični referenčni vir)
+### Kuro+ (public 26.2 JAR — technical reference)
 - Manifest: **Fabric Loom 1.20.2, Gradle 9.9.4, Java 25, Fabric Loader 0.19.1, MC 26.2, mapping namespace `official`**.
 - `fabric.mod.json`: `fabricloader >=0.19.1`, `fabric-api >=0.161.1+26.2`, `minecraft 26.2`, `java >=25`.
-- Bootstrap loader + 8,6 MB jedro; LWJGL **NanoVG + HarfBuzz 3.4.1** za vektorski UI, **Rhino 1.7.15** za scripte; 34 client mixinov; access widener za chunk cache.
-- 90 modulov v 7 kategorijah + Configs/Scripts/Keybinds; HUD editor na Left Alt.
+- Bootstrap loader + 8.6 MB core; LWJGL **NanoVG + HarfBuzz 3.4.1** for vector UI, **Rhino 1.7.15** for scripts; 34 client mixins; access widener for chunk cache.
+- 90 modules in 7 categories + Configs/Scripts/Keybinds; HUD editor on Left Alt.
 
-**Zaključek:** MVP najprej naredi majhen, a pravi Fabric 26.2 mod z lastnim event/module/setting/config/UI slojem.
-NanoVG in injektor prideta kasneje; pomembno je, da že od začetka ločimo sloje, da se kasneje da zamenjati renderer ali dodati loader.
+**Conclusion:** the MVP first builds a small but real Fabric 26.2 mod with its own event/module/setting/config/UI layer.
+NanoVG and an injector come later; what matters is separating the layers from the start so the renderer can be swapped or a loader added later.
 
 ---
 
-## 3. Tehnični stack
+## 3. Technical stack
 
-| Sestavni del | Izbor | Opomba |
+| Component | Choice | Note |
 |---|---|---|
-| Minecraft | 26.2 | edina ciljna verzija v MVP |
-| Java | 25 (toolchain) | obvezno za 26.x |
+| Minecraft | 26.2 | only target version in the MVP |
+| Java | 25 (toolchain) | required for 26.x |
 | Fabric Loader | 0.19.1+ | |
-| Fabric API | 0.161.1+26.2 | še preveri aktualno verzijo ob postavitvi |
-| Gradle / Loom | 9.x / Loom 1.20.2 | referenca iz Kuro+ manifesta; preveri uradni Fabric template |
-| Mapping | `official` (Mojang, unobfuscated) | Kuro+ uporablja `official`; preveri, da Loom to podpira za 26.2 |
-| JSON | Gson (bundled v MC) | configi, metadata |
-| UI render | **Faza 2:** vanilla `GuiGraphics` + lastni rounded-rect/shadow helperji → **kasneje** NanoVG + HarfBuzz (kot Kuro+) | hitrejši MVP, manj odvisnosti |
-| Mixini | Mixin + MixinExtras; čim več prek Fabric API eventov | manj konfliktov s Sodium/Iris/Lunar |
-| Font | Inter (OFL) + vanilla fallback | enak vibe kot Prestige/Kuro+ |
-| Test | `runClient` (singleplayer/LAN), kasneje localserver | OpenGL renderer (ne Vulkan) za prvi test |
+| Fabric API | 0.161.1+26.2 | check the current version when setting up |
+| Gradle / Loom | 9.x / Loom 1.20.2 | reference from the Kuro+ manifest; check the official Fabric template |
+| Mapping | `official` (Mojang, unobfuscated) | Kuro+ uses `official`; verify Loom supports it for 26.2 |
+| JSON | Gson (bundled with MC) | configs, metadata |
+| UI render | **Phase 2:** vanilla `GuiGraphics` + custom rounded-rect/shadow helpers → **later** NanoVG + HarfBuzz (like Kuro+) | faster MVP, fewer dependencies |
+| Mixins | Mixin + MixinExtras; prefer Fabric API events where possible | fewer conflicts with Sodium/Iris/Lunar |
+| Font | Inter (OFL) + vanilla fallback | same vibe as Prestige/Kuro+ |
+| Test | `runClient` (singleplayer/LAN), later local server | OpenGL renderer (not Vulkan) for the first test |
 
-> Vse verzije iz tabele so iz Kuro+ `fabric.mod.json` / `MANIFEST.MF` (26.2 build) — ob Phase 0 jih potrdimo z aktualnim Fabric template.
+> All versions in the table come from the Kuro+ `fabric.mod.json` / `MANIFEST.MF` (26.2 build) — confirm them against the current Fabric template in Phase 0.
 
 ---
 
-## 4. Arhitektura
+## 4. Architecture
 
-### 4.1 Plastovit pogled
+### 4.1 Layered view
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -88,7 +88,7 @@ NanoVG in injektor prideta kasneje; pomembno je, da že od začetka ločimo sloj
 └─────────────────────────────────────────────────────────────┘
 ```
 
-### 4.2 Struktura projekta
+### 4.2 Project structure
 
 ```
 <client>/
@@ -98,7 +98,7 @@ NanoVG in injektor prideta kasneje; pomembno je, da že od začetka ločimo sloj
 ├─ src/main/java/dev/<client>/
 │  ├─ ClientMod.java                 # ModInitializer entrypoint
 │  ├─ core/
-│  │  ├─ Client.java                 # singleton + init vrstni red managerjev
+│  │  ├─ Client.java                 # singleton + init order of managers
 │  │  ├─ EventBus.java
 │  │  ├─ event/                      # TickEvent, PacketEvent, MoveEvent, Render2DEvent, Render3DEvent, KeyEvent ...
 │  │  ├─ ModuleManager.java
@@ -116,16 +116,16 @@ NanoVG in injektor prideta kasneje; pomembno je, da že od začetka ločimo sloj
 │  ├─ setting/
 │  │  ├─ Setting.java  BoolSetting  NumberSetting  EnumSetting
 │  │  ├─ KeybindSetting.java  ColorSetting.java  StringSetting.java
-│  │  └─ Settings.java               # registracija + serialize/deserialize
+│  │  └─ Settings.java               # registration + serialize/deserialize
 │  ├─ config/
 │  │  ├─ ConfigManager.java          # profile load/save, debounce, autosave
 │  │  └─ Profile.java
 │  ├─ rotation/
-│  │  ├─ RotationManager.java        # pending rotacije, priority, tick apply
+│  │  ├─ RotationManager.java        # pending rotations, priority, tick apply
 │  │  ├─ Rotation.java
 │  │  └─ RotationUtil.java           # yaw/pitch math, GCD, easing, jitter
 │  ├─ target/
-│  │  ├─ TargetManager.java          # izbira tarče, scoring, FOV/range filtri
+│  │  ├─ TargetManager.java          # target selection, scoring, FOV/range filters
 │  │  └─ FriendManager.java
 │  ├─ render/
 │  │  ├─ Render2D.java               # rounded rect, gradient, shadow, scissor, text, icons
@@ -138,50 +138,50 @@ NanoVG in injektor prideta kasneje; pomembno je, da že od začetka ločimo sloj
 │  │  ├─ widget/ ModuleCard, Toggle, Slider, KeybindWidget, ColorPicker, Dropdown, ScrollPanel, Sidebar, SearchBar
 │  │  └─ hud/ HudEditorScreen.java
 │  ├─ hud/ HudManager.java, HudElement.java
-│  ├─ mixin/                         # minimalen set za MVP (glej §5.1)
+│  ├─ mixin/                         # minimal set for the MVP (see §5.1)
 │  ├─ util/ Timer, MathUtil, RaycastUtil, PacketUtil, ChatUtil, InventoryUtil, WorldUtil
 │  └─ command/ ClientCommand.java    # /client toggle <module>, /client config ...
 ├─ src/main/resources/
 │  ├─ fabric.mod.json
 │  ├─ <client>.mixins.json
-│  ├─ <client>.accesswidener         # samo če je nujno
+│  ├─ <client>.accesswidener         # only if strictly needed
 │  └─ assets/<client>/ (fonts/, icons/)
-└─ src/test/ (opcijsko: unit testi za settings/config/rotation math)
+└─ src/test/ (optional: unit tests for settings/config/rotation math)
 ```
 
-### 4.3 Init vrstni red (`Client.init()`)
-1. `EventBus` registracija (Fabric API eventi + lastni eventi)
-2. `Settings` / `ModuleManager.registerAll()` (moduli se instancirajo, settings se zgradijo)
+### 4.3 Init order (`Client.init()`)
+1. `EventBus` registration (Fabric API events + custom events)
+2. `Settings` / `ModuleManager.registerAll()` (modules are instantiated, settings are built)
 3. `ThemeManager.load()`
-4. `ConfigManager.load(activeProfile)` (aplikacija shranjenih vrednosti + keybindov)
+4. `ConfigManager.load(activeProfile)` (apply saved values + keybinds)
 5. `KeybindManager.init()`, `HudManager.init()`, `RotationManager.init()`, `TargetManager.init()`
 6. `ClientCommand.register()`
 
-Ob shutdownu: `ConfigManager.saveNow()`.
+On shutdown: `ConfigManager.saveNow()`.
 
 ---
 
-## 5. Ključni podsistemi
+## 5. Key subsystems
 
-### 5.1 Event bus in mixini
-- Lasten `EventBus`: `subscribe(Class<T>, Consumer<T>, priority)`, `post(event)`, cancellable eventi (`setCancelled`).
-- Eventi (MVP):
+### 5.1 Event bus and mixins
+- Custom `EventBus`: `subscribe(Class<T>, Consumer<T>, priority)`, `post(event)`, cancellable events (`setCancelled`).
+- Events (MVP):
   - `TickEvent.Pre/Post`, `PacketEvent.Send/Receive` (cancel + modify), `InputEvent`/`MoveEvent`, `KnockbackEvent`
-  - `AttackEvent` (pred/po napadu), `UseItemEvent`
-  - `Render2DEvent` (HUD/overlay), `Render3DEvent` (svet, prek `RenderLevelStageEvent` iz Fabric API)
+  - `AttackEvent` (before/after attack), `UseItemEvent`
+  - `Render2DEvent` (HUD/overlay), `Render3DEvent` (world, via `RenderLevelStageEvent` from Fabric API)
   - `KeyEvent` (key press), `ScreenOpenEvent`
-- Mixini (MVP minimum, cilj < 15):
-  - `MinecraftMixin` (client tick hook, če Fabric API event ne zadošča)
+- Mixins (MVP minimum, target < 15):
+  - `MinecraftMixin` (client tick hook, if the Fabric API event is not enough)
   - `KeyboardMixin` / `MouseMixin` (keybind toggle, ClickGUI bind, auto clicker input)
   - `LocalPlayerMixin` (silent rotations spoof, sprint/WTap)
-  - `ClientPacketListenerMixin` / `ConnectionMixin` (packet events, velocity, blink kasneje)
+  - `ClientPacketListenerMixin` / `ConnectionMixin` (packet events, velocity, blink later)
   - `MultiPlayerGameModeMixin` (attack/use hook, reach)
-  - `GameRendererMixin` / `CameraMixin` (zoom, FOV, freecam kasneje)
-  - `LevelRendererMixin` (3D render stage, če Fabric event ni dovolj)
-  - `PlayerMixin` (interaction range za Reach)
-- Pravila: `@WrapOperation`/`@ModifyExpressionValue` (MixinExtras) namesto `@Redirect`; `defaultRequire: 1`; nobenih coremod-ov.
+  - `GameRendererMixin` / `CameraMixin` (zoom, FOV, freecam later)
+  - `LevelRendererMixin` (3D render stage, if the Fabric event is not enough)
+  - `PlayerMixin` (interaction range for Reach)
+- Rules: `@WrapOperation`/`@ModifyExpressionValue` (MixinExtras) instead of `@Redirect`; `defaultRequire: 1`; no coremods.
 
-### 5.2 Module + Settings (osnutek API)
+### 5.2 Module + Settings (API sketch)
 
 ```java
 public final class AimAssist extends Module {
@@ -198,41 +198,41 @@ public final class AimAssist extends Module {
 ```
 
 - Base `Module`: `name`, `description`, `category`, `meta` (gamemodes, tags, blatantness), `enabled`, `settings`, `onEnable/onDisable/onTick`.
-- Moduli so singletoni v `ModuleManager`; vsak modul se registrira v konstruktorju.
-- Filtri v UI: iskanje po imenu/opisu, gamemode čipi (Crystal, Sword, Mace, Cart, Spear, UHC, Nethpot, Visual), Legit/Cheat značka, blatantness bar (0–100).
+- Modules are singletons in `ModuleManager`; each module registers itself in its constructor.
+- UI filters: search by name/description, gamemode chips (Crystal, Sword, Mace, Cart, Spear, UHC, Nethpot, Visual), Legit/Cheat tag, blatantness bar (0–100).
 - `Setting`: label, description, value, default, `visibleWhen(Supplier<Boolean>)`, `onChange`.
-- Tipi: `Bool`, `Number` (min/max/step/unit), `Enum`/`Mode`, `Keybind`, `Color` (ARGB + hex), `String`, `StringList` (friends), `Button` (akcije).
+- Types: `Bool`, `Number` (min/max/step/unit), `Enum`/`Mode`, `Keybind`, `Color` (ARGB + hex), `String`, `StringList` (friends), `Button` (actions).
 
 ### 5.3 Config system
-- Lokacija: `config/<client>/profiles/<ime>.json` (Gson, pretty print).
-- Shrani: vrednosti vseh settingov, enabled stanje modulov, keybinde, HUD pozicije/scale, temo, menu bind.
+- Location: `config/<client>/profiles/<name>.json` (Gson, pretty print).
+- Stores: values of all settings, module enabled states, keybinds, HUD positions/scale, theme, menu bind.
 - `ConfigManager`: `load(profile)`, `save(profile)` (debounced 500 ms), `saveNow()`, `list()`, `delete()`, `duplicate()`.
-- Ob zagonu: naloži `active.txt` → profil; ob spremembi nastavitve avtomatski save.
-- Kasneje (faza 5): cloud (REST, auth, tagi, števci prenosov, signature verification).
+- On startup: load `active.txt` → profile; auto-save on setting changes.
+- Later (phase 5): cloud (REST, auth, tags, download counters, signature verification).
 
-### 5.4 Combat toolkit (temelj za vse combat module)
-- **RotationManager**: prioritetna vrsta zahtev (`RotationRequest` z priority, smoothing, ticks); na ticku izračuna yaw/pitch (GCD, jitter, human easing); podpira `LEGIT` (viden camera premik) in `SILENT` (spoof v packetu / `LocalPlayer` getterju).
-- **TargetManager**: filtri (range, FOV, players-only, friends, invisibles, bots kasneje), scoring (kot od crosshairja, razdalja, health), `getTarget()` / `getTargets()`; `FriendManager` (ime + UUID).
-- **PacketUtil**: pošlji/prestani/queue; kasneje `Blink`, `FakeLag`, `Backtrack`.
-- **Timing**: `Timer` (ms), randomized delay `MathUtil.rand(min, max)`, `chance(p)`, TPS sync prek `ClientLevel` tickov (attack strength `player.getAttackStrengthScale(0.5f)`).
-- **RaycastUtil**: eye→AABB (za reach/trigger), block raycast za anchor/crystal faze.
+### 5.4 Combat toolkit (foundation for all combat modules)
+- **RotationManager**: priority queue of requests (`RotationRequest` with priority, smoothing, ticks); computes yaw/pitch per tick (GCD, jitter, human easing); supports `LEGIT` (visible camera movement) and `SILENT` (spoof in packets / `LocalPlayer` getters).
+- **TargetManager**: filters (range, FOV, players-only, friends, invisibles, bots later), scoring (angle from crosshair, distance, health), `getTarget()` / `getTargets()`; `FriendManager` (name + UUID).
+- **PacketUtil**: send/receive/queue; later `Blink`, `FakeLag`, `Backtrack`.
+- **Timing**: `Timer` (ms), randomized delay `MathUtil.rand(min, max)`, `chance(p)`, TPS sync via `ClientLevel` ticks (attack strength `player.getAttackStrengthScale(0.5f)`).
+- **RaycastUtil**: eye→AABB (for reach/trigger), block raycast for anchor/crystal phases.
 
 ### 5.5 Render 2D/3D
-- **2D (MVP)**: `GuiGraphics` + helperji: rounded rect (SDF shader ali 9-slice), gradient, drop shadow, blur/glass (opcijsko: `GameRendererBlur` mixin kot Kuro+), scissor, text z Inter fontom, ikone (SVG→PNG atlas).
-- **3D**: `worldToScreen` (kamera + projekcija), linije/boxi/tracerji z depth test off (`RenderSystem.disableDepthTest()`), health bar, nametag; vse v `RenderLevelStageEvent.AFTER_TRANSLUCENT_BLOCKS` ali ustreznem stage-u.
-- **Kasneje**: NanoVG + HarfBuzz (vektorski UI, lepši font shaping), custom shaderji (glow/outline/chams), Motion Blur, Visual Profiler (merjenje ms/frame po modulu).
+- **2D (MVP)**: `GuiGraphics` + helpers: rounded rect (SDF shader or 9-slice), gradient, drop shadow, blur/glass (optional: `GameRendererBlur` mixin like Kuro+), scissor, text with the Inter font, icons (SVG→PNG atlas).
+- **3D**: `worldToScreen` (camera + projection), lines/boxes/tracers with depth test off (`RenderSystem.disableDepthTest()`), health bar, nametag; all in `RenderLevelStageEvent.AFTER_TRANSLUCENT_BLOCKS` or the appropriate stage.
+- **Later**: NanoVG + HarfBuzz (vector UI, better font shaping), custom shaders (glow/outline/chams), Motion Blur, Visual Profiler (ms/frame per module).
 
-### 5.6 HUD in tema
-- `HudElement`: id, default pos (anchor + offset), scale, visible, render(ctx); `HudManager` riše vse v `Render2DEvent`.
-- `HudEditorScreen` (bind Left Alt): drag, snapping na robove in druge elemente, resize corner, shrani pozicije.
-- MVP HUD elementi: Watermark, ArrayList, Coordinates/Stats (FPS, ping, XYZ, speed, time).
-- **Tema**: `Theme` = paleta (bg, panel, panelAlt, accent, text, textMuted, border, success, danger) + glass toggle; MVP: 4 teme (Vault, Ember kot Prestige, Ocean, Light), kasneje 20–25 tem.
-- Design tokeni (privzeto, po Prestige): bg `#0B0E1A`, panel `#111528`, accent `#6350F3`, text `#FFFFFF`, muted `#8A90A6`, border `rgba(255,255,255,0.06)`, radius 14 px, font Inter.
+### 5.6 HUD and theme
+- `HudElement`: id, default pos (anchor + offset), scale, visible, render(ctx); `HudManager` draws everything in `Render2DEvent`.
+- `HudEditorScreen` (bind Left Alt): drag, snapping to screen edges and other elements, resize corner, saves positions.
+- MVP HUD elements: Watermark, ArrayList, Coordinates/Stats (FPS, ping, XYZ, speed, time).
+- **Theme**: `Theme` = palette (bg, panel, panelAlt, accent, text, textMuted, border, success, danger) + glass toggle; MVP: 4 themes (Vault, Ember like Prestige, Ocean, Light), later 20–25 themes.
+- Design tokens (default, following Prestige): bg `#0B0E1A`, panel `#111528`, accent `#6350F3`, text `#FFFFFF`, muted `#8A90A6`, border `rgba(255,255,255,0.06)`, radius 14 px, font Inter.
 
-### 5.7 Keybinds, notifikacije, friends
-- `KeybindManager`: globalni bind-i (menu Right Shift, HUD editor Left Alt, zoom), per-module bind, konflikt detection, "Clear".
-- `NotificationManager`: slide-in toast (modul vklop/izklop, config loaded, itd.).
-- `FriendManager`: `/client friend add <ime>`, shranjeno v config; TargetManager izključi frende.
+### 5.7 Keybinds, notifications, friends
+- `KeybindManager`: global binds (menu Right Shift, HUD editor Left Alt, zoom), per-module bind, conflict detection, "Clear".
+- `NotificationManager`: slide-in toasts (module enable/disable, config loaded, etc.).
+- `FriendManager`: `/client friend add <name>`, saved to config; TargetManager excludes friends.
 
 ---
 
@@ -261,117 +261,117 @@ public final class AimAssist extends Module {
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Velikost/pozicija**: centriran panel ~960×620 (scalable glede na GUI scale), zaobljeni vogali 18 px, glass blur + 80 % dark overlay.
-- **Sidebar** (levo, ~180 px): logo + verzija, "MODULES" (kategorije s števcem modulov), "GENERAL" (Settings, Theme, Configs, Socials, Keybinds).
-- **Main**: naslov kategorije + "N modules · M enabled", search input, list/grid toggle, scroll lista.
-- **Module kartica**: ime, 1-vrstični opis, toggle switch desno, chevron za expand; expanded prikaže settings widgete (switch, slider z vrednostjo in min/max, dropdown, keybind, color swatch + popover s HSV kvadratom, hue sliderjem in hex inputom, kot v Prestige).
-- **Interakcije**: klik = toggle, desni klik = expand, srednji klik = bind; ESC/Right Shift zapre; tipkanje v search ne premika igralca; animacije 120–200 ms ease-out.
-- **GENERAL zasloni**:
+- **Size/position**: centered panel ~960×620 (scalable with GUI scale), 18 px rounded corners, glass blur + 80 % dark overlay.
+- **Sidebar** (left, ~180 px): logo + version, "MODULES" (categories with module count), "GENERAL" (Settings, Theme, Configs, Socials, Keybinds).
+- **Main**: category title + "N modules · M enabled", search input, list/grid toggle, scrolling list.
+- **Module card**: name, 1-line description, toggle switch on the right, chevron to expand; expanded shows setting widgets (switch, slider with value and min/max, dropdown, keybind, color swatch + popover with HSV square, hue slider and hex input, like Prestige).
+- **Interactions**: click = toggle, right-click = expand, middle-click = bind; ESC/Right Shift closes; typing in search does not move the player; animations 120–200 ms ease-out.
+- **GENERAL screens**:
   - Settings: Main color, Menu bind, GUI scale, Blur on/off
-  - Theme: grid kartic s preview paleto in "GLASS" značko
-  - Configs: tabs Personal / Public (kasneje) / Create; kartice z imenom, opisom, tagi, datumom, gumbi Apply/Edit/Delete
-  - Socials: Friends / Requests / All players (MVP: samo local friends lista)
-  - Keybinds: tabela modul/bind/clear
-- **HUD editor**: Left Alt; drag + snap; shrani takoj.
+  - Theme: grid of cards with a palette preview and "GLASS" badge
+  - Configs: tabs Personal / Public (later) / Create; cards with name, description, tags, date, Apply/Edit/Delete buttons
+  - Socials: Friends / Requests / All players (MVP: local friends list only)
+  - Keybinds: module/bind/clear table
+- **HUD editor**: Left Alt; drag + snap; saves immediately.
 
 ---
 
 ## 7. MVP
 
 ### 7.1 Definition of Done
-- [ ] `gradlew runClient` na MC 26.2 (Java 25, Fabric Loader 0.19.1+, Fabric API ustrezen build) se zažene brez crasha.
-- [ ] Right Shift odpre ClickGUI; sidebar števci pravilni; search filtrira; list/grid toggle dela.
-- [ ] Toggle modula, sprememba sliderja/dropdowna/keybinda/barve se shrani v `config/<client>/profiles/default.json` in preživi restart.
-- [ ] HUD editor (Left Alt) premakne Watermark/ArrayList/Stats in shrani pozicije.
-- [ ] Vsi P0 moduli delujejo v testnem svetu; P1 moduli delujejo vsaj osnovno.
-- [ ] 15 min sesija brez crasha/leaka; GUI odprt teče stabilno (~60 fps, brez per-frame alokacij v render loopu).
-- [ ] Mixini čisti, brez konfliktov s Fabric API; `./gradlew build` da JAR, ki se naloži v `mods/` z Fabric API.
+- [ ] `gradlew runClient` on MC 26.2 (Java 25, Fabric Loader 0.19.1+, matching Fabric API build) starts without a crash.
+- [ ] Right Shift opens ClickGUI; sidebar counters are correct; search filters; list/grid toggle works.
+- [ ] Toggling a module and changing a slider/dropdown/keybind/color is saved to `config/<client>/profiles/default.json` and survives a restart.
+- [ ] HUD editor (Left Alt) moves Watermark/ArrayList/Stats and saves positions.
+- [ ] All P0 modules work in a test world; P1 modules work at least basically.
+- [ ] 15 min session without crash/leak; GUI open runs stable (~60 fps, no per-frame allocations in the render loop).
+- [ ] Mixins are clean, no conflicts with Fabric API; `./gradlew build` produces a JAR that loads in `mods/` with Fabric API.
 
-### 7.2 MVP moduli
+### 7.2 MVP modules
 
-| prioriteta | modul | kategorija | ključne nastavitve | implementacijska nit |
+| priority | module | category | key settings | implementation thread |
 |---|---|---|---|---|
-| P0 | **ClickGUI** (+ Settings/Theme/Configs/Keybinds/Socials) | client | menu bind (Right Shift), theme, scale | Screen + widgeti, §6 |
+| P0 | **ClickGUI** (+ Settings/Theme/Configs/Keybinds/Socials) | client | menu bind (Right Shift), theme, scale | Screen + widgets, §6 |
 | P0 | **AimAssist** | combat | range, FOV, speed, smoothing, random, vertical, legit/silent | RotationManager + TargetManager |
-| P0 | **TriggerBot** | combat | min/max delay, reaction jitter, CPS cap, weapon only, crits, players only, ignore friends | crosshair raycast → attack na cooldownu |
+| P0 | **TriggerBot** | combat | min/max delay, reaction jitter, CPS cap, weapon only, crits, players only, ignore friends | crosshair raycast → attack on cooldown |
 | P0 | **AutoClicker** | combat | min/max CPS, jitter, only weapon, only on hold | Mouse/KeyMapping mixin |
-| P0 | **ESP** | render | players/mobs/items, 2D box, tracer, health, nametag, range, barve | Render3D + worldToScreen |
+| P0 | **ESP** | render | players/mobs/items, 2D box, tracer, health, nametag, range, colors | Render3D + worldToScreen |
 | P0 | **Fullbright** | render | brightness 0–100 % | gamma / lightmap mixin |
-| P0 | **Watermark** | hud | text/logo, fps, ping, time, barva | HudElement |
+| P0 | **Watermark** | hud | text/logo, fps, ping, time, color | HudElement |
 | P0 | **ArrayList** | hud | sort by width, accent, background, animation | HudElement |
 | P0 | **Stats/Coordinates** | hud | XYZ, FPS, ping, speed, time | HudElement |
-| P0 | **Notifications** | client | position, duration | toast queue v Render2DEvent |
+| P0 | **Notifications** | client | position, duration | toast queue in Render2DEvent |
 | P1 | **Reach** | combat | range 3.0–6.0, chance, players only | Player interaction-range mixin |
 | P1 | **Velocity** | combat | horizontal %, vertical %, chance, only while targeting | Knockback/packet mixin |
-| P1 | **W-Tap** | combat | chance, delay, hold ticks | sprint reset na attack |
+| P1 | **W-Tap** | combat | chance, delay, hold ticks | sprint reset on attack |
 | P1 | **Sprint / KeepSprint** | movement | keep sprint on attack, all directions | Input/LocalPlayer hook |
 | P1 | **NoFall** | movement | mode (packet), min fall distance | onGround spoof / packet |
-| P1 | **JumpReset** | movement | chance, delay | jump ob poškodbi |
+| P1 | **JumpReset** | movement | chance, delay | jump on damage |
 | P1 | **Zoom** | render | keybind, factor, smooth, scroll | Camera/FOV mixin |
-| P2 | **SilentAim** | combat | FOV, range, weapon only, player only, priority | RotationManager SILENT + packet rotacija |
-| P2 | **TargetHUD** | hud | avatar, health, distance, barva | HudElement + TargetManager |
+| P2 | **SilentAim** | combat | FOV, range, weapon only, player only, priority | RotationManager SILENT + packet rotation |
+| P2 | **TargetHUD** | hud | avatar, health, distance, color | HudElement + TargetManager |
 
-**Friends** in **Keybind Manager** sta managerja (ne modula) in sta del P0 core-a.
+**Friends** and **Keybind Manager** are managers (not modules) and are part of the P0 core.
 
-### 7.3 Kaj namenoma NI v MVP
-- Auto Crystal / Hit Crystal / Anchor / Totem / AutoPot / Cart / Mace / Spear moduli
-- Cloud configs, Scripts, Socials online, 25 tem (samo 4)
-- NanoVG, custom shaderji, Motion Blur, chams/glow ESP
-- Injentor, streamproof, self-destruct, auth/licence, updater
-- Multi-version podpora
+### 7.3 Intentionally NOT in the MVP
+- Auto Crystal / Hit Crystal / Anchor / Totem / AutoPot / Cart / Mace / Spear modules
+- Cloud configs, Scripts, Socials online, 25 themes (only 4)
+- NanoVG, custom shaders, Motion Blur, chams/glow ESP
+- Injector, streamproof, self-destruct, auth/license, updater
+- Multi-version support
 
 ---
 
-## 8. Faze razvoja
+## 8. Development phases
 
-| faza | vsebina | deliverable | ocena |
+| phase | content | deliverable | estimate |
 |---|---|---|---|
-| **0. Skelet** | Gradle + Fabric Loom projekt za 26.2, Java 25 toolchain, `fabric.mod.json`, `runClient`, prvi mixin + event, potrditev verzij/mappinga | Zažene se prazen mod; `/client` command | 0,5–1 dan |
-| **1. Core** | EventBus, Module/Category/Settings API, ModuleManager, ConfigManager (JSON profiles), KeybindManager, NotificationManager | 3 testni moduli (Sprint, Fullbright, Watermark) + config save/load | 2–3 dni |
-| **2. UI** | Render2D helperji, ClickGuiScreen (sidebar, search, list/grid, module karte, widgeti, color picker), ThemeManager + 4 teme, HUDManager + HUD editor, Settings/Configs/Keybinds/Socials zasloni | Celoten ClickGUI iz §6 + HUD editor | 3–5 dni |
-| **3. MVP moduli** | AimAssist, TriggerBot, AutoClicker, Reach, Velocity, W-Tap, Sprint, NoFall, JumpReset, ESP, Fullbright, Zoom, Watermark, ArrayList, Stats, TargetHUD | MVP po §7.1 (DoD) | 4–6 dni |
-| **4. Combat toolkit+** | Polni RotationManager (silent, GCD, human easing), PacketQueue (Blink/FakeLag), Auto Totem, Auto Crystal, Auto Hit/Obsidian Crystal, Anchor suite, AutoPot, Cart, Mace/Spear moduli, chams/glow/outline, Visual Profiler | Prestige-like modul set | 2–4 tedna |
-| **5. Produktizacija** | Cloud configs (backend + auth), Scripts (Rhino sandbox), 25 tem, auto-updater, licenčni loader, opcijsko injektor (Rust + JVMTI) in streamproof | izdaja | odvisno od obsega |
+| **0. Skeleton** | Gradle + Fabric Loom project for 26.2, Java 25 toolchain, `fabric.mod.json`, `runClient`, first mixin + event, verify versions/mapping | Empty mod starts; `/client` command | 0.5–1 day |
+| **1. Core** | EventBus, Module/Category/Settings API, ModuleManager, ConfigManager (JSON profiles), KeybindManager, NotificationManager | 3 test modules (Sprint, Fullbright, Watermark) + config save/load | 2–3 days |
+| **2. UI** | Render2D helpers, ClickGuiScreen (sidebar, search, list/grid, module cards, widgets, color picker), ThemeManager + 4 themes, HUDManager + HUD editor, Settings/Configs/Keybinds/Socials screens | Full ClickGUI from §6 + HUD editor | 3–5 days |
+| **3. MVP modules** | AimAssist, TriggerBot, AutoClicker, Reach, Velocity, W-Tap, Sprint, NoFall, JumpReset, ESP, Fullbright, Zoom, Watermark, ArrayList, Stats, TargetHUD | MVP per §7.1 (DoD) | 4–6 days |
+| **4. Combat toolkit+** | Full RotationManager (silent, GCD, human easing), PacketQueue (Blink/FakeLag), Auto Totem, Auto Crystal, Auto Hit/Obsidian Crystal, Anchor suite, AutoPot, Cart, Mace/Spear modules, chams/glow/outline, Visual Profiler | Prestige-like module set | 2–4 weeks |
+| **5. Productization** | Cloud configs (backend + auth), Scripts (Rhino sandbox), 25 themes, auto-updater, license loader, optional injector (Rust + JVMTI) and streamproof | release | depends on scope |
 
-> Ocene so za solo delo ob pomoči AI; faze 0–3 so MVP (~2 tedna človeškega dela, hitreje ob skupnem kodiranju).
+> Estimates assume solo work with AI assistance; phases 0–3 are the MVP (~2 weeks of human work, faster with collaborative coding).
 
 ---
 
-## 9. Tveganja in mitigacije
+## 9. Risks and mitigations
 
-| tveganje | mitigacija |
+| risk | mitigation |
 |---|---|
-| 26.2 API/mapping razlike | Phase 0 najprej preveri Fabric template in `official` namespace; Kuro+ 26.2 JAR je živa referenca (manifest: Loom 1.20.2, Gradle 9.9.4, Loader 0.19.1) |
-| Vulkan/VulkanMod na 26.2 | MVP testiraj na OpenGL (Kuro+ FAQ priporoča OpenGL na 26.2+); Vulkan kompatibilnost kasneje |
-| Konflikti mixinov (Sodium, Iris, Lunar, Dawn) | čim več Fabric API eventov; MixinExtras; ozki hooki; brez skritih globalnih state-ov |
-| Render performance | cache dimenzij/fontov, brez alokacij v render loopu, Visual Profiler v fazi 4 |
-| Anti-cheat | v MVP se ne ukvarjamo z obhodi; testiranje na lastnem strežniku; uporaba na tujih strežnikih je odgovornost uporabnika in krši njihova pravila |
-| Pravna čistost | vsa koda/asseti originalni; Prestige proprietary; Kuro+ GPL/CC0 — samo branje idej, nič kopiranja; Inter font OFL |
-| Scope creep | MVP zamrznjen po §7; vse ostalo v fazo 4/5 |
+| 26.2 API/mapping differences | Phase 0 first verifies the Fabric template and the `official` namespace; the Kuro+ 26.2 JAR is a living reference (manifest: Loom 1.20.2, Gradle 9.9.4, Loader 0.19.1) |
+| Vulkan/VulkanMod on 26.2 | MVP tests on OpenGL (Kuro+ FAQ recommends OpenGL on 26.2+); Vulkan compatibility later |
+| Mixin conflicts (Sodium, Iris, Lunar, Dawn) | use Fabric API events where possible; MixinExtras; narrow hooks; no hidden global state |
+| Render performance | cache dimensions/fonts, avoid allocations in the render loop, Visual Profiler in phase 4 |
+| Anti-cheat | no bypass work in the MVP; testing on our own server; use on third-party servers is the user's responsibility and violates their rules |
+| Legal cleanliness | all code/assets original; Prestige is proprietary; Kuro+ GPL/CC0 — read ideas only, copy nothing; Inter font OFL |
+| Scope creep | MVP frozen after §7; everything else goes to phase 4/5 |
 
 ---
 
-## 10. Kasnejše faze — opombe
+## 10. Later phases — notes
 
-- **Cloud configs**: REST API (npr. Cloudflare Workers/VPS + Postgres/KV), auth prek licence, javni configi s tagi, download števci, podpisani config payloadi.
-- **Scripts**: Rhino 1.7.15 (kot Kuro+) z omejenim API-jem (`Client`, `Modules`, `Player`, `World`, `Render`), timeouti in prepovedjo odhodnih mrežnih klicev.
-- **Auth/loader**: HWID hash, 1 PC/licenca, podpisani release payloadi, auto-update bootstrap (podoben Kuro+ modelu).
-- **Injektor (ločena track)**: Rust launcher, JVMTI agent, self-erase, streamproof (Vulkan), crash off — visok rizik in effort; smiselno šele, ko je mod verzija stabilna in prodajna.
-
----
-
-## 11. Odločitve za potrditev
-
-1. **Ime clienta in Java package** (npr. ime „X“, `dev.x.client`) — vpliva na package, mod id, config mapo.
-2. **UI renderer v MVP**: vanilla-first (priporočeno) ali NanoVG od začetka?
-3. **Privzeta tema/barva**: Prestige vijolična `#6350F3` (Vault) ali lastna?
-4. **Seznam MVP modulov**: potrdi §7.2 ali dodaj/odvzemi (npr. SilentAim takoj v P0?).
-5. **Jezik kode**: angleški identifikatorji + slovenski komentarji (priporočeno).
+- **Cloud configs**: REST API (e.g. Cloudflare Workers/VPS + Postgres/KV), license-based auth, public configs with tags, download counters, signed config payloads.
+- **Scripts**: Rhino 1.7.15 (like Kuro+) with a restricted API (`Client`, `Modules`, `Player`, `World`, `Render`), timeouts and no outgoing network calls.
+- **Auth/loader**: HWID hash, 1 PC/license, signed release payloads, auto-update bootstrap (similar to the Kuro+ model).
+- **Injector (separate track)**: Rust launcher, JVMTI agent, self-erase, streamproof (Vulkan), crash off — high risk and effort; only makes sense once the mod version is stable and commercial.
 
 ---
 
-## 12. Viri (shranjeno v `research/`)
+## 11. Decisions to confirm
 
-- `research/prestige/prestige_home.html` + podstrani `crystal`, `sword`, `mace`, `updates`, `safety` (besedila v `*.txt`)
-- `research/prestige/yt/frames/` — frame-i iz „Prestige Client UI 31/08/2026“ in „Prestige Injection UI 31/08/2026“
-- `research/kuro/modules.json` — 90 modulov Kuro+; `research/kuro/Kuro-26.2-1.0.0.jar` + razpakiran `kuro_free/`
+1. **Client name and Java package** (e.g. name "X", `dev.x.client`) — affects package, mod id, config folder.
+2. **UI renderer in the MVP**: vanilla-first (recommended) or NanoVG from the start?
+3. **Default theme/color**: Prestige purple `#6350F3` (Vault) or our own?
+4. **MVP module list**: confirm §7.2 or add/remove (e.g. SilentAim in P0 right away?).
+5. **Code language**: English identifiers + English comments (recommended).
+
+---
+
+## 12. Sources (stored in `research/`, not part of this repository)
+
+- `research/prestige/prestige_home.html` + subpages `crystal`, `sword`, `mace`, `updates`, `safety` (texts in `*.txt`)
+- `research/prestige/yt/frames/` — frames from "Prestige Client UI 31/08/2026" and "Prestige Injection UI 31/08/2026"
+- `research/kuro/modules.json` — 90 Kuro+ modules; `research/kuro/Kuro-26.2-1.0.0.jar` + unpacked `kuro_free/`

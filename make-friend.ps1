@@ -37,6 +37,7 @@ $nova = Get-ChildItem (Join-Path $root "build\libs") -Filter "nova-client-*.jar"
     Sort-Object LastWriteTime -Descending | Select-Object -First 1
 if (-not $nova) { throw "Built Nova jar not found in build\libs" }
 Copy-Item $nova.FullName $dist
+Copy-Item (Join-Path $root "launcher\resources\assets\nova-client.ico") (Join-Path $dist "nova-client.ico")
 Write-Host "      Nova jar: $($nova.Name) ($([Math]::Round($nova.Length/1MB,2)) MB)"
 
 Write-Host "[4/5] Creating bundled Java runtime with jlink..."
@@ -57,36 +58,37 @@ start "" "%JAVA%" -Dfile.encoding=UTF-8 -jar "%DIR%NovaLauncher.jar"
 Set-Content -Path (Join-Path $dist "Start Nova.bat") -Value $bat -Encoding ASCII
 
 $readme = @"
-NOVA CLIENT - PRENOSNA NASTAVITEV
-=================================
+NOVA CLIENT - PORTABLE SETUP
+============================
 
-Kaj potrebujes:
+Requirements:
 - Windows 10/11 (64-bit)
-- namescen uradni Minecraft Launcher in Microsoft racun, ki ima kupljen Minecraft: Java Edition
-- internet (prvi zagon prenese Fabric, mod-e in knjiznice)
+- Official Minecraft Launcher installed and a Microsoft account that owns Minecraft: Java Edition
+- Internet connection (the first run downloads Fabric, mods and libraries)
 
-Kako zagnati:
-1. Dvoklikni "Start Nova.bat" v tej mapi.
-2. Odpre se NOVA SETUP WIZARD, kjer izberes:
-   - PERFORMANCE MODE: Optimized (9 performance modov + FPS Boost) ali Vanilla (brez
-     performance modov in brez FPS Boost)
-   - GAME INTERFACE: za vsak zaslon posebej izberes Nova ali Vanilla:
-     Main Menu, Multiplayer in Singleplayer
-3. Klikni "Install & Continue". Setup samodejno namesti:
-   - Fabric Loader za Minecraft 26.2 (profil fabric-loader-26.2)
+How to start:
+1. Double-click "Start Nova.bat" in this folder.
+2. The NOVA SETUP WIZARD opens. Choose:
+   - PERFORMANCE MODE: Optimized (9 performance mods + FPS Boost) or Vanilla (no
+     performance mods and no FPS Boost)
+   - GAME INTERFACE: choose Nova or Vanilla separately for each screen:
+     Main Menu, Multiplayer and Singleplayer
+3. Click "Install & Continue". Setup automatically installs:
+   - Fabric Loader for Minecraft 26.2 (profile fabric-loader-26.2)
    - Nova Client mod + Fabric API
-   - v Optimized nacinu: Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling,
+   - in Optimized mode: Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling,
      MoreCulling, Cloth Config, Krypton, BadOptimizations + FPS Boost preset
-   - izbrane UI nastavitve zapise v config/nova/ui_choices.json
-4. Launcher se odpre. Klikni "Launch" - odpre uradni Minecraft Launcher in sam pritisne
-   PLAY. Ce se prikaze prijava, se enkrat prijavi s svojim Microsoft racunom.
-5. ClickGUI odpres z Right Shift, HUD editor z Left Alt.
+   - saves the chosen UI settings to config/nova/ui_choices.json
+4. The launcher opens. Click "Launch" - it opens the official Minecraft Launcher and
+   presses PLAY automatically. If a login screen appears, sign in once with your
+   Microsoft account.
+5. Open the ClickGUI with Right Shift and the HUD editor with Left Alt.
 
-Nic ni treba rocno namescati - v mapi je prilozen Java runtime (runtime\), zato
-deluje tudi na racunalniku brez nameScene Jave, Gradla ali Fabric installerja.
-Izbire lahko kadarkoli spremenis v launcherju: Settings -> Run Setup Wizard.
+Nothing needs to be installed manually - a Java runtime (runtime\) is bundled in this
+folder, so it also works on a computer without Java, Gradle or the Fabric installer.
+You can change your choices at any time in the launcher: Settings -> Run Setup Wizard.
 
-Za deljenje na internetu preprosto deli datoteko NovaClient-Friend.zip.
+To share it online, simply share the NovaClient-Friend.zip file.
 "@
 Set-Content -Path (Join-Path $dist "README.txt") -Value $readme -Encoding UTF8
 
