@@ -40,7 +40,6 @@ public final class NovaClient implements ClientModInitializer {
 	private static final boolean MPTEST = Boolean.getBoolean("nova.mptest");
 	private static KeyMapping clickGuiKey;
 	private static KeyMapping hudEditorKey;
-	private static KeyMapping lyricsStudioKey;
 
 	public static boolean isReady() {
 		return ready;
@@ -78,7 +77,6 @@ public final class NovaClient implements ClientModInitializer {
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
 		clickGuiKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.nova.clickgui", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, category));
 		hudEditorKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.nova.hud_editor", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, category));
-		lyricsStudioKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.nova.lyrics_studio", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_ALT, category));
 
 		ClientTickEvents.END_CLIENT_TICK.register(NovaClient::onEndTick);
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
@@ -109,18 +107,8 @@ public final class NovaClient implements ClientModInitializer {
 					}
 				}
 			}
-			if (lyricsStudioKey != null) {
-				while (lyricsStudioKey.consumeClick()) {
-					if (mc.gui != null && (mc.gui.screen() == null
-						|| mc.gui.screen() instanceof net.minecraft.client.gui.screens.TitleScreen
-						|| mc.gui.screen() instanceof dev.nova.client.ui.NovaHomeScreen)) {
-						mc.gui.setScreen(new dev.nova.client.ui.LyricsStudioScreen());
-					}
-				}
-			}
 			ConfigManager.tick();
 			NovaSounds.tick(mc);
-			SpotifyService.tickBackground();
 			if (mc.gui != null && mc.gui.screen() == null) {
 				ModuleManager.onTick(mc);
 			}
@@ -149,10 +137,6 @@ public final class NovaClient implements ClientModInitializer {
 				}))
 				.then(ClientCommands.literal("mods").executes(ctx -> {
 					openScreen(ClickGuiScreen.Page.MODS);
-					return 1;
-				}))
-				.then(ClientCommands.literal("studio").executes(ctx -> {
-					Minecraft.getInstance().execute(() -> Minecraft.getInstance().gui.setScreen(new dev.nova.client.ui.LyricsStudioScreen()));
 					return 1;
 				}))
 				.then(ClientCommands.literal("toggle")

@@ -68,7 +68,6 @@ public final class SpotifyService {
 	private static final ExecutorService POLL_EXEC = Executors.newSingleThreadExecutor(r -> daemon(r, "Nova-Spotify-Poll"));
 	private static final ExecutorService ACTION_EXEC = Executors.newSingleThreadExecutor(r -> daemon(r, "Nova-Spotify-Action"));
 	private static final ExecutorService ART_EXEC = Executors.newSingleThreadExecutor(r -> daemon(r, "Nova-Spotify-Art"));
-	private static final ExecutorService LYRICS_EXEC = Executors.newSingleThreadExecutor(r -> daemon(r, "Nova-Spotify-Lyrics"));
 	private static final ScheduledExecutorService CLEANER = Executors.newSingleThreadScheduledExecutor(r -> daemon(r, "Nova-Spotify-Cleaner"));
 	private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).followRedirects(HttpClient.Redirect.NORMAL).build();
 	private static final AtomicBoolean pollInFlight = new AtomicBoolean(false);
@@ -89,19 +88,6 @@ public final class SpotifyService {
 	private static int artW = 1;
 	private static int artH = 1;
 
-	/** One synced lyric line (time in milliseconds from track start). */
-	public record LyricLine(long timeMs, String text) {
-	}
-
-	private static final Pattern LRC_TIME = Pattern.compile("\\[(\\d{1,3}):(\\d{2})(?:[.:](\\d{1,3}))?\\]");
-	private static final Pattern LRC_ENHANCED = Pattern.compile("<[^>]*>");
-	private static final Pattern TITLE_SUFFIX = Pattern.compile("(?i)\\s*(?:-\\s*(?:slowed|reverb|sped up|nightcore|remix|version|edit).*|\\([^)]*(?:slowed|reverb|sped up|nightcore|remix)[^)]*\\)|\\[[^\\]]*(?:slowed|reverb|sped up|nightcore|remix)[^\\]]*\\])$");
-	private static volatile List<LyricLine> lyrics = List.of();
-	private static volatile int lyricsVersion = 0;
-	private static String lyricsTrackKey = "";
-	private static String lyricsRequestedKey = "";
-	private static long lyricsRequestToken = 0L;
-
 	// ---- published state (read by the pause screen render/tick thread)
 	private static volatile boolean hasSession = false;
 	private static volatile String title = "";
@@ -115,7 +101,6 @@ public final class SpotifyService {
 	private static volatile String error = null;
 	private static volatile boolean artReady = false;
 	private static volatile int artVersion = 0;
-	private static volatile int albumColor = 0x9B7DFF;
 
 	private SpotifyService() {
 	}
@@ -230,20 +215,6 @@ public final class SpotifyService {
 		return artVersion;
 	}
 
-	/** Dominant accent colour of the current album art (0xRRGGBB), used by the Album colour lyric mode. */
-	public static int albumColor() {
-		return albumColor;
-	}
-
-	/** Clears cached lyrics and re-requests them for the current track ("Wrong lyrics?" button). */
-	public static void reloadLyrics() {
-		clearLyrics();
-		requestRefresh();
-		if (ConfigManager.spotifyFlyingLyrics) {
-			ensureLyrics();
-		}
-	}
-
 	/** Estimated playback position right now (interpolated between polls while playing). */
 	public static long positionMs() {
 		return estimatePosition();
@@ -268,58 +239,6 @@ public final class SpotifyService {
 
 	public static boolean bridgeAlive() {
 		return available && System.currentTimeMillis() - lastOkMs < 4500L;
-	}
-
-	/** Synced lyric lines for the current track (empty until fetched / when no synced lyrics exist). */
-	public static List<LyricLine> lyrics() {
-		return lyrics;
-	}
-
-	public static int lyricsVersion() {
-		return lyricsVersion;
-	}
-
-	/**
-	 * Keeps Spotify state (and lyrics) fresh in the background when the flying-lyrics effect is
-	 * enabled, so words can appear in-game without the pause screen being open.
-	 */
-	public static void tickBackground() {
-		if (!ConfigManager.spotifyFlyingLyrics) {
-			return;
-		}
-		long now = System.currentTimeMillis();
-		if (!hasSession && !spotifyProcessRunning(now)) {
-			return;
-		}
-		long interval = !hasSession ? 4000L : (playing ? 450L : 1200L);
-		if (now - lastRequestMs >= interval) {
-			requestRefreshInternal(interval);
-		}
-		ensureLyrics();
-	}
-
-	private static volatile boolean spotifyProcFound = false;
-	private static volatile long spotifyProcCheckedMs = 0L;
-
-	private static boolean spotifyProcessRunning(long now) {
-		if (now - spotifyProcCheckedMs < 5000L) {
-			return spotifyProcFound;
-		}
-		spotifyProcCheckedMs = now;
-		boolean found = false;
-		try {
-			found = ProcessHandle.allProcesses().anyMatch(ph -> {
-				try {
-					String cmd = ph.info().command().orElse("");
-					return cmd.toLowerCase(Locale.ROOT).contains("spotify");
-				} catch (Throwable t) {
-					return false;
-				}
-			});
-		} catch (Throwable ignored) {
-		}
-		spotifyProcFound = found;
-		return found;
 	}
 
 	// ------------------------------------------------------------------ polling / controls
@@ -379,7 +298,6 @@ public final class SpotifyService {
 				lastTrackKey = "";
 				artReady = false;
 				artVersion++;
-				clearLyrics();
 			}
 			return;
 		}
@@ -406,241 +324,10 @@ public final class SpotifyService {
 			lastTrackKey = key;
 			artReady = false;
 			artVersion++;
-			albumColor = 0x9B7DFF;
-			clearLyrics();
 			if (!newTitle.isBlank() || !newArtist.isBlank()) {
 				requestArt(newTitle, newArtist);
 			}
-			if (ConfigManager.spotifyFlyingLyrics) {
-				ensureLyrics();
-			}
 		}
-	}
-
-	// ------------------------------------------------------------------ synced lyrics (LRCLIB)
-
-	private static void clearLyrics() {
-		lyricsRequestToken++;
-		lyrics = List.of();
-		lyricsVersion++;
-		lyricsTrackKey = "";
-		lyricsRequestedKey = "";
-	}
-
-	private static String currentTrackKey() {
-		return title + "\u0001" + artist + "\u0001" + album;
-	}
-
-	private static void ensureLyrics() {
-		if (!ConfigManager.spotifyFlyingLyrics || !hasSession) {
-			return;
-		}
-		String t = title;
-		String a = artist;
-		String al = album;
-		if ((t == null || t.isBlank()) && (a == null || a.isBlank())) {
-			return;
-		}
-		String key = t + "\u0001" + a + "\u0001" + al;
-		if (key.equals(lyricsTrackKey) || key.equals(lyricsRequestedKey)) {
-			return;
-		}
-		requestLyrics(t, a, al, durationMs);
-	}
-
-	private static void requestLyrics(String t, String a, String al, long durMs) {
-		final long token = ++lyricsRequestToken;
-		final String key = t + "\u0001" + a + "\u0001" + al;
-		lyricsRequestedKey = key;
-		lyrics = List.of();
-		lyricsVersion++;
-		LYRICS_EXEC.submit(() -> {
-			List<LyricLine> fetched = List.of();
-			try {
-				fetched = fetchLyrics(t, a, al, durMs);
-			} catch (Throwable ex) {
-				NovaClient.LOGGER.info("[Nova] Spotify lyrics fetch failed for '{}': {}", t, ex.toString());
-			}
-			if (token != lyricsRequestToken) {
-				return;
-			}
-			lyrics = fetched == null ? List.of() : List.copyOf(fetched);
-			lyricsTrackKey = key;
-			lyricsVersion++;
-			NovaClient.LOGGER.info("[Nova] Spotify lyrics: {} synced line(s) for '{}' / '{}'", lyrics.size(), t, a);
-		});
-	}
-
-	private static List<LyricLine> fetchLyrics(String trackTitle, String trackArtist, String trackAlbum, long durMs) {
-		String artist = sanitize(trackArtist);
-		String album = sanitize(trackAlbum);
-		String durSec = durMs > 0L ? String.valueOf(Math.round(durMs / 1000.0)) : null;
-		List<String> candidates = new ArrayList<>();
-		String baseTitle = sanitize(trackTitle);
-		if (!baseTitle.isBlank()) {
-			candidates.add(baseTitle);
-			String simplified = TITLE_SUFFIX.matcher(baseTitle).replaceFirst("").trim();
-			if (!simplified.isBlank() && !simplified.equalsIgnoreCase(baseTitle) && simplified.length() >= 2) {
-				candidates.add(simplified);
-			}
-		}
-		// 1) exact /api/get lookups
-		for (String title : candidates) {
-			try {
-				StringBuilder url = new StringBuilder("https://lrclib.net/api/get?track_name=").append(URLEncoder.encode(title, StandardCharsets.UTF_8));
-				if (!artist.isBlank()) {
-					url.append("&artist_name=").append(URLEncoder.encode(artist, StandardCharsets.UTF_8));
-				}
-				if (!album.isBlank()) {
-					url.append("&album_name=").append(URLEncoder.encode(album, StandardCharsets.UTF_8));
-				}
-				if (durSec != null) {
-					url.append("&duration=").append(durSec);
-				}
-				JsonObject o = httpJson(url.toString());
-				List<LyricLine> parsed = parseSynced(o);
-				if (!parsed.isEmpty()) {
-					return parsed;
-				}
-			} catch (Throwable ignored) {
-			}
-		}
-		// 2) search fallback
-		for (String title : candidates) {
-			try {
-				StringBuilder url = new StringBuilder("https://lrclib.net/api/search?track_name=").append(URLEncoder.encode(title, StandardCharsets.UTF_8));
-				if (!artist.isBlank()) {
-					url.append("&artist_name=").append(URLEncoder.encode(artist, StandardCharsets.UTF_8));
-				}
-				String body = httpGetString(url.toString());
-				JsonElement el = JsonParser.parseString(body);
-				if (el == null || !el.isJsonArray()) {
-					continue;
-				}
-				JsonArray results = el.getAsJsonArray();
-				JsonObject best = null;
-				long bestDiff = Long.MAX_VALUE;
-				for (JsonElement e : results) {
-					if (!e.isJsonObject()) {
-						continue;
-					}
-					JsonObject o = e.getAsJsonObject();
-					String synced = str(o, "syncedLyrics");
-					if (synced == null || synced.isBlank()) {
-						continue;
-					}
-					long diff = 0L;
-					long rd = getLong(o, "duration");
-					if (durMs > 0L && rd > 0L) {
-						diff = Math.abs(rd * 1000L - durMs);
-						if (diff > 12000L) {
-							continue;
-						}
-					}
-					if (best == null || diff < bestDiff) {
-						best = o;
-						bestDiff = diff;
-					}
-				}
-				List<LyricLine> parsed = parseSynced(best);
-				if (!parsed.isEmpty()) {
-					return parsed;
-				}
-			} catch (Throwable ignored) {
-			}
-		}
-		return List.of();
-	}
-
-	private static String httpGetString(String url) throws Exception {
-		HttpRequest req = HttpRequest.newBuilder(URI.create(url))
-			.timeout(Duration.ofSeconds(8))
-			.header("User-Agent", USER_AGENT)
-			.header("Accept", "application/json")
-			.GET()
-			.build();
-		HttpResponse<String> resp = HTTP.send(req, HttpResponse.BodyHandlers.ofString());
-		if (resp.statusCode() != 200) {
-			throw new IllegalStateException("HTTP " + resp.statusCode());
-		}
-		return resp.body();
-	}
-
-	private static JsonObject httpJson(String url) throws Exception {
-		String body = httpGetString(url);
-		JsonElement el = JsonParser.parseString(body);
-		return el != null && el.isJsonObject() ? el.getAsJsonObject() : null;
-	}
-
-	private static List<LyricLine> parseSynced(JsonObject o) {
-		if (o == null) {
-			return List.of();
-		}
-		String synced = str(o, "syncedLyrics");
-		if (synced == null || synced.isBlank()) {
-			return List.of();
-		}
-		return parseLrc(synced);
-	}
-
-	/** Parses standard (and enhanced, tags stripped) LRC lyrics into sorted synced lines. */
-	public static List<LyricLine> parseLrc(String raw) {
-		List<LyricLine> out = new ArrayList<>();
-		if (raw == null || raw.isBlank()) {
-			return out;
-		}
-		for (String line : raw.split("\\r?\\n")) {
-			if (line == null || line.isBlank()) {
-				continue;
-			}
-			Matcher m = LRC_TIME.matcher(line);
-			List<Long> times = new ArrayList<>();
-			int lastEnd = 0;
-			while (m.find()) {
-				try {
-					long min = Long.parseLong(m.group(1));
-					long sec = Long.parseLong(m.group(2));
-					String frac = m.group(3);
-					long ms = 0L;
-					if (frac != null && !frac.isEmpty()) {
-						if (frac.length() == 1) {
-							ms = Long.parseLong(frac) * 100L;
-						} else if (frac.length() == 2) {
-							ms = Long.parseLong(frac) * 10L;
-						} else {
-							ms = Long.parseLong(frac.substring(0, 3));
-						}
-					}
-					times.add(min * 60000L + sec * 1000L + ms);
-					lastEnd = m.end();
-				} catch (Throwable ignored) {
-				}
-			}
-			if (times.isEmpty()) {
-				continue;
-			}
-			String text = LRC_ENHANCED.matcher(line.substring(lastEnd)).replaceAll("").trim();
-			if (text.isEmpty()) {
-				continue;
-			}
-			if (text.length() > 80) {
-				text = text.substring(0, 80);
-			}
-			for (long t : times) {
-				out.add(new LyricLine(Math.max(0L, t), text));
-			}
-		}
-		out.sort(Comparator.comparingLong(LyricLine::timeMs));
-		List<LyricLine> dedup = new ArrayList<>(out.size());
-		LyricLine prev = null;
-		for (LyricLine l : out) {
-			if (prev != null && prev.timeMs() == l.timeMs() && prev.text().equals(l.text())) {
-				continue;
-			}
-			dedup.add(l);
-			prev = l;
-		}
-		return dedup;
 	}
 
 	/** Instantly flips the play/pause state locally (optimistic) so the button responds without delay. */
@@ -888,7 +575,6 @@ public final class SpotifyService {
 							NovaClient.LOGGER.info("[Nova] Spotify art: cover image could not be decoded ({} bytes)", bytes.length);
 							return;
 						}
-						albumColor = dominantColor(bi);
 						BufferedImage rounded = roundedArt(bi);
 						ByteArrayOutputStream bos = new ByteArrayOutputStream();
 						ImageIO.write(rounded, "png", bos);
@@ -929,45 +615,6 @@ public final class SpotifyService {
 				NovaClient.LOGGER.warn("[Nova] Spotify art fetch failed: {}", t.toString());
 			}
 		});
-	}
-
-	/** Picks a vibrant, not-too-dark average colour from the album art for the Album colour lyric mode. */
-	private static int dominantColor(BufferedImage img) {
-		try {
-			long sr = 0, sg = 0, sb = 0, wsum = 0;
-			int w = img.getWidth(), h = img.getHeight();
-			int step = Math.max(2, Math.min(w, h) / 40);
-			for (int y = 0; y < h; y += step) {
-				for (int x = 0; x < w; x += step) {
-					int rgb = img.getRGB(x, y);
-					int r = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF;
-					int mx = Math.max(r, Math.max(g, b));
-					int mn = Math.min(r, Math.min(g, b));
-					int sat = mx - mn;
-					int lum = (r * 30 + g * 59 + b * 11) / 100;
-					if (lum < 30 || lum > 245) {
-						continue;
-					}
-					long wgt = 12 + sat * 2;
-					sr += (long) r * wgt; sg += (long) g * wgt; sb += (long) b * wgt; wsum += wgt;
-				}
-			}
-			if (wsum < 100) {
-				return 0x9B7DFF;
-			}
-			int r = (int) (sr / wsum), g = (int) (sg / wsum), b = (int) (sb / wsum);
-			// lift very dark results a bit so the lyric text stays readable
-			int mx = Math.max(r, Math.max(g, b));
-			if (mx < 120) {
-				float k = 120f / Math.max(1, mx);
-				r = Math.min(255, Math.round(r * k));
-				g = Math.min(255, Math.round(g * k));
-				b = Math.min(255, Math.round(b * k));
-			}
-			return ((r & 0xFF) << 16) | ((g & 0xFF) << 8) | (b & 0xFF);
-		} catch (Throwable ignored) {
-			return 0x9B7DFF;
-		}
 	}
 
 	/** Rounds the cover corners with anti-aliasing and returns an ARGB image with transparent corners. */

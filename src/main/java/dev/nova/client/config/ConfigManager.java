@@ -29,69 +29,6 @@ public final class ConfigManager {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 	public static boolean notificationsEnabled = true;
 	public static boolean menuBlur = true;
-	/** Spotify: show synced lyric words in the world 8 blocks ahead while a track plays. */
-	public static boolean spotifyFlyingLyrics = true;
-	// ---- Lyrics Studio (world lyrics) settings ----
-	public static double lyricsDistance = 8.0;      // blocks in front of the player (4..16)
-	public static double lyricsSize = 1.0;          // text size multiplier (0.6..1.8)
-	public static double lyricsSpread = 1.0;        // horizontal spread multiplier (0.6..1.6)
-	public static double lyricsHeight = 0.0;        // vertical offset in blocks (-1.5..1.5)
-	public static String lyricsStyle = "STRAIGHT";  // STRAIGHT / CLOUDS / DEEP3D
-	public static double lyricsRise = 1.0;          // upward float speed multiplier (0.3..2.0)
-	public static double lyricsSway = 1.0;          // sway / drift intensity (0.0..2.0)
-	public static boolean lyricsImpact = true;      // current word pulse / flash
-	public static boolean lyricsBattleWords = true; // word burst when attacking
-	public static boolean lyricsPerspective = true; // 3D perspective scaling
-	public static boolean lyricsThroughWalls = true;
-	public static String lyricsColorMode = "CHROMA"; // CHROMA / GRADIENT / ALBUM / SOLID
-	public static int lyricsColor1 = 0x9B7DFF;
-	public static int lyricsColor2 = 0xFF7A93;
-	public static boolean lyricsGlow = true;
-	public static boolean lyricsDynamicGlow = true;
-	public static boolean lyricsChromatic = true;
-	public static boolean lyricsSparkles = true;
-	public static boolean lyricsShowNext = true;
-	public static boolean lyricsWorldBoard = true;
-
-	/** Restores the Lyrics Studio settings to their defaults (does not toggle spotifyFlyingLyrics). */
-	public static void resetLyricsDefaults() {
-		lyricsDistance = 8.0;
-		lyricsSize = 1.0;
-		lyricsSpread = 1.0;
-		lyricsHeight = 0.0;
-		lyricsStyle = "STRAIGHT";
-		lyricsRise = 1.0;
-		lyricsSway = 1.0;
-		lyricsImpact = true;
-		lyricsBattleWords = true;
-		lyricsPerspective = true;
-		lyricsThroughWalls = true;
-		lyricsColorMode = "CHROMA";
-		lyricsColor1 = 0x9B7DFF;
-		lyricsColor2 = 0xFF7A93;
-		lyricsGlow = true;
-		lyricsDynamicGlow = true;
-		lyricsChromatic = true;
-		lyricsSparkles = true;
-		lyricsShowNext = true;
-		lyricsWorldBoard = true;
-		markDirty();
-	}
-
-	private static double clampLyrics(double v, double lo, double hi) {
-		return Math.max(lo, Math.min(hi, v));
-	}
-
-	private static String pick(String v, String fallback, String... allowed) {
-		if (v != null) {
-			for (String a : allowed) {
-				if (a.equalsIgnoreCase(v.trim())) {
-					return a;
-				}
-			}
-		}
-		return fallback;
-	}
 	/** Globalna velikost UI (ClickGUI, HUD, toasti, overlay) — 1.0 = privzeto. */
 	public static float uiScale = 1.0f;
 	public static final float UI_SCALE_MIN = 0.70f;
@@ -176,29 +113,7 @@ public final class ConfigManager {
 					if (root.has("menuBlur")) {
 						menuBlur = root.get("menuBlur").getAsBoolean();
 					}
-					if (root.has("spotifyFlyingLyrics")) {
-						spotifyFlyingLyrics = root.get("spotifyFlyingLyrics").getAsBoolean();
-					}
-					if (root.has("lyricsDistance")) lyricsDistance = clampLyrics(root.get("lyricsDistance").getAsDouble(), 4.0, 16.0);
-					if (root.has("lyricsSize")) lyricsSize = clampLyrics(root.get("lyricsSize").getAsDouble(), 0.6, 1.8);
-					if (root.has("lyricsSpread")) lyricsSpread = clampLyrics(root.get("lyricsSpread").getAsDouble(), 0.6, 1.6);
-					if (root.has("lyricsHeight")) lyricsHeight = clampLyrics(root.get("lyricsHeight").getAsDouble(), -1.5, 1.5);
-					if (root.has("lyricsStyle")) lyricsStyle = pick(root.get("lyricsStyle").getAsString(), "STRAIGHT", "STRAIGHT", "CLOUDS", "DEEP3D");
-					if (root.has("lyricsRise")) lyricsRise = clampLyrics(root.get("lyricsRise").getAsDouble(), 0.3, 2.0);
-					if (root.has("lyricsSway")) lyricsSway = clampLyrics(root.get("lyricsSway").getAsDouble(), 0.0, 2.0);
-					if (root.has("lyricsImpact")) lyricsImpact = root.get("lyricsImpact").getAsBoolean();
-					if (root.has("lyricsBattleWords")) lyricsBattleWords = root.get("lyricsBattleWords").getAsBoolean();
-					if (root.has("lyricsPerspective")) lyricsPerspective = root.get("lyricsPerspective").getAsBoolean();
-					if (root.has("lyricsThroughWalls")) lyricsThroughWalls = root.get("lyricsThroughWalls").getAsBoolean();
-					if (root.has("lyricsColorMode")) lyricsColorMode = pick(root.get("lyricsColorMode").getAsString(), "CHROMA", "CHROMA", "GRADIENT", "ALBUM", "SOLID");
-					if (root.has("lyricsColor1")) lyricsColor1 = root.get("lyricsColor1").getAsInt() & 0xFFFFFF;
-					if (root.has("lyricsColor2")) lyricsColor2 = root.get("lyricsColor2").getAsInt() & 0xFFFFFF;
-					if (root.has("lyricsGlow")) lyricsGlow = root.get("lyricsGlow").getAsBoolean();
-					if (root.has("lyricsDynamicGlow")) lyricsDynamicGlow = root.get("lyricsDynamicGlow").getAsBoolean();
-					if (root.has("lyricsChromatic")) lyricsChromatic = root.get("lyricsChromatic").getAsBoolean();
-					if (root.has("lyricsSparkles")) lyricsSparkles = root.get("lyricsSparkles").getAsBoolean();
-					if (root.has("lyricsShowNext")) lyricsShowNext = root.get("lyricsShowNext").getAsBoolean();
-					if (root.has("lyricsWorldBoard")) lyricsWorldBoard = root.get("lyricsWorldBoard").getAsBoolean();
+
 					if (root.has("uiScale")) {
 						float v = root.get("uiScale").getAsFloat();
 						uiScale = Math.max(UI_SCALE_MIN, Math.min(UI_SCALE_MAX, v));
@@ -356,27 +271,6 @@ public final class ConfigManager {
 		root.addProperty("activeProfile", activeProfile);
 		root.addProperty("notificationsEnabled", notificationsEnabled);
 		root.addProperty("menuBlur", menuBlur);
-		root.addProperty("spotifyFlyingLyrics", spotifyFlyingLyrics);
-		root.addProperty("lyricsDistance", lyricsDistance);
-		root.addProperty("lyricsSize", lyricsSize);
-		root.addProperty("lyricsSpread", lyricsSpread);
-		root.addProperty("lyricsHeight", lyricsHeight);
-		root.addProperty("lyricsStyle", lyricsStyle);
-		root.addProperty("lyricsRise", lyricsRise);
-		root.addProperty("lyricsSway", lyricsSway);
-		root.addProperty("lyricsImpact", lyricsImpact);
-		root.addProperty("lyricsBattleWords", lyricsBattleWords);
-		root.addProperty("lyricsPerspective", lyricsPerspective);
-		root.addProperty("lyricsThroughWalls", lyricsThroughWalls);
-		root.addProperty("lyricsColorMode", lyricsColorMode);
-		root.addProperty("lyricsColor1", lyricsColor1 & 0xFFFFFF);
-		root.addProperty("lyricsColor2", lyricsColor2 & 0xFFFFFF);
-		root.addProperty("lyricsGlow", lyricsGlow);
-		root.addProperty("lyricsDynamicGlow", lyricsDynamicGlow);
-		root.addProperty("lyricsChromatic", lyricsChromatic);
-		root.addProperty("lyricsSparkles", lyricsSparkles);
-		root.addProperty("lyricsShowNext", lyricsShowNext);
-		root.addProperty("lyricsWorldBoard", lyricsWorldBoard);
 		root.addProperty("uiScale", uiScale);
 		root.addProperty("visualTheme", visualTheme);
 		root.addProperty("customSky", customSky);

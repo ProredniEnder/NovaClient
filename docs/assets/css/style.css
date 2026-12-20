@@ -194,7 +194,7 @@ code {
 .nav-toggle.open span:nth-child(2) { opacity: 0; }
 .nav-toggle.open span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
 
-/* ---------- hero */
+/* ---------- hero ---------- */
 .hero { position: relative; min-height: 100svh; display: flex; align-items: center; padding: 128px 0 96px; overflow: hidden; }
 .hero-bg {
   position: absolute; inset: 0; z-index: -2;

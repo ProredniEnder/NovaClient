@@ -125,8 +125,7 @@ When the **Nova Pause** module is enabled, **Esc in game** (and every vanilla `G
 - **Center:** your 3D player model (same render as in the inventory) and a name pill with name + "You". While Nova Pause is open the vanilla HUD (hotbar, hearts, chat) and the first-person hand are hidden (`HudPauseHideMixin`, `HandPauseHideMixin`) so the world behind the menu stays clean; they return automatically on close.
 - **Right column:** MULTIPLAYER/SINGLEPLAYER label, server/world name, "N online • P ms", status (Not paused / Paused), a big **Back to Game** button, **Options** (vanilla options), **Advancements**, **Statistics**, **Mods** (Nova Mods + Modrinth browser), **More** (expands to: Nova ClickGUI, Social Interactions), and **Disconnect** / **Save & Quit to Title** (red button). Esc closes the menu and returns to the game.
 - **Spotify connection (Windows):** no login, API keys or Premium — uses **Windows SMTC** (System Media Transport Controls) through the bundled PowerShell bridge `assets/nova/scripts/spotify_bridge.ps1` (copied to `config/nova/spotify_bridge.ps1` on startup). The bridge runs as a **persistent process** (JSON lines over stdin/stdout): state/position refresh every ~0.45 s, play/pause/next/prev/seek commands execute in ~10–30 ms with an immediate optimistic UI update. It reads track/artist/status/position from the **Spotify desktop app** and sends commands directly to Spotify; when the menu is closed the bridge stops automatically after ~12 s. Album art is fetched asynchronously via the public Deezer search API; rounded corners are cut out before uploading to a texture. Works only on Windows with the Spotify desktop app open.
-- **Nova Lyrics Studio (Right Alt):** the world-lyrics control center, styled as a dark glass Studio window with a live mini Spotify player at the top (album art, title, artist, progress bar, **Wrong lyrics?** reload button) and a sidebar with **Home, Animation, Placement, Colours & effects, Lyrics boards and Spotify** plus a live **Search settings** box, quick presets (Default, Chroma, Album rain, Deep 3D, In the clouds, Battle words), toggles, sliders, enum chips and colour swatches. Every change applies live and is saved to `config/nova/config.json`.
-- **Spotify world lyrics (3D lyrics in front of you):** while Spotify is playing, the current synced lyric line floats in the world on a camera-facing plane **8 blocks ahead** (distance adjustable 4–16 blocks). Upcoming words are soft white, sung words are coloured and the **current word** pulses with glow, chromatic split and sparkles. Styles: **Straight ahead**, **In the clouds** and **Deep 3D**; colour modes: **Chroma rainbow** (animated per-letter rainbow), **Gradient**, **Album colour** (dominant colour of the Spotify cover) and **Solid**; effects: Glow, Dynamic glow, Chromatic split, Sparkles, Impact shake + flash; plus **Next line preview**, an optional floating **Now Playing board** and **Battle words** bursts when you attack. Also toggleable from **Settings → General → Spotify Flying Lyrics** or the **LYR** button on the Spotify card. Synced lyrics come from LRCLIB in the background.
+
 - **Nova Pause** settings: Spotify Card, Scene Card, Performance Card, Clock Card, User Card, Player Model (all on by default). The module is already enabled in your profile.
 
 ### Free Look (Player)
@@ -237,7 +236,6 @@ A small launcher in the style of the Prestige/Kuro launcher (Java Swing, custom-
 |---|---|
 | ClickGUI | Right **Shift** |
 | HUD Editor | Left **Alt** |
-| Lyrics Studio (world lyrics settings) | Right **Alt** (or `/nova studio`) |
 | Free Look | hold **V** (configurable) |
 | Zoom | hold **C** (configurable) |
 | Pause menu | **Esc** (Nova Pause if enabled) |
@@ -261,7 +259,7 @@ A small launcher in the style of the Prestige/Kuro launcher (Java Swing, custom-
 | Command | Description |
 |---|---|
 | `gradlew runClient` | dev client (downloads FPS mods into `run/mods`) |
-| `gradlew runClient -PnovaSelftest` | automated visual + functional test: screenshots of all pages (list/grid, themes, Visuals, Base Finding ...), HUD, toasts, HUD editor, **Nova Home**, **Loading overlay**, checks sounds (`sounds` + `sfx play`), captures the **Modrinth browser** (`nova_gui_mods_modrinth.png`), then in a world tests BaseHunter, verifies BETA inactivity (Sus Chunks, Chunk Loader, Trajectories / pearl throw), **Storage/Block/Item ESP**, **Auto Armor + Auto Totem**, **Modrinth install/remove**, **Nova Pause (Esc via `pauseGame` + Spotify card)**, rainbow world lyrics (`world_lyrics` screenshot), **day/night skybox and storm** (logs `SelfTest finished`) |
+| `gradlew runClient -PnovaSelftest` | automated visual + functional test: screenshots of all pages (list/grid, themes, Visuals, Base Finding ...), HUD, toasts, HUD editor, **Nova Home**, **Loading overlay**, checks sounds (`sounds` + `sfx play`), captures the **Modrinth browser** (`nova_gui_mods_modrinth.png`), then in a world tests BaseHunter, verifies BETA inactivity (Sus Chunks, Chunk Loader, Trajectories / pearl throw), **Storage/Block/Item ESP**, **Auto Armor + Auto Totem**, **Modrinth install/remove**, **Nova Pause (Esc via `pauseGame` + Spotify card)**, **day/night skybox and storm** (logs `SelfTest finished`) |
 | `gradlew runClient -PnovaMpTest` | connection test to `play.donutsmp.net` (in dev expected `Invalid session`; screenshots `nova_mp_*.png`) |
 | `gradlew build` | builds `build\libs\nova-client-0.1.0-alpha.jar` |
 | `gradlew downloadPerfMods` / `installPerfMods` | download / install FPS mods |
@@ -272,7 +270,7 @@ A small launcher in the style of the Prestige/Kuro launcher (Java Swing, custom-
 ---
 
 ## Configuration
-- `config/nova/config.json` — active profile, notifications, menu blur, UI scale, visual settings, Spotify lyrics
+- `config/nova/config.json` — active profile, notifications, menu blur, UI scale, visual settings
 - `config/nova/profiles/<name>.json` — theme, modules, HUD positions
 - `config/nova/bases.json` — BaseHunter detected bases (only entries within 512 m are shown)
 - `config/nova/finders.json` — Spawner / Portal / Stash Finder markers

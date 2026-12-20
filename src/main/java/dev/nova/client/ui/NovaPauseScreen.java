@@ -239,26 +239,8 @@ public final class NovaPauseScreen extends Screen {
 		}
 		String tTitle = SpotifyService.title().isBlank() ? "Unknown track" : SpotifyService.title();
 		String tArtist = SpotifyService.artist().isBlank() ? "Unknown artist" : SpotifyService.artist();
-		Fonts.MEDIUM_BOLD.draw(g, Render2D.trim(Fonts.MEDIUM_BOLD, tTitle, textW), tx, y + 16, 0xFFFFFFFF);
-		// quick toggle for the Spotify flying-lyrics effect (also in Nova Settings -> General)
-		{
-			int lw = 34, lh = 13, lx = x + w - 46, ly = y + 6;
-			boolean lyricsOn = ConfigManager.spotifyFlyingLyrics;
-			boolean hovLyr = inRect(vmx, vmy, lx, ly, lw, lh);
-			Render2D.roundedBox(g, lx, ly, lw, lh, 6,
-				lyricsOn ? Render2D.withAlpha(0xFF8B6FF5, hovLyr ? 0xCC : 0x88) : (hovLyr ? 0x30FFFFFF : 0x18FFFFFF),
-				lyricsOn ? Render2D.withAlpha(0xFFFFFFFF, 0x88) : Render2D.withAlpha(0xFFFFFFFF, 0x38));
-			Fonts.SMALL_BOLD.drawCentered(g, "LYR", lx + lw / 2, ly + 2, lyricsOn ? 0xFFFFFFFF : Render2D.withAlpha(0xC9D1E3, 0xA8));
-			hit(lx, ly, lw, lh, () -> {
-				ConfigManager.spotifyFlyingLyrics = !ConfigManager.spotifyFlyingLyrics;
-				ConfigManager.markDirty();
-				if (!ConfigManager.spotifyFlyingLyrics) {
-					dev.nova.client.ui.SpotifyLyricsOverlay.clear();
-				}
-				SpotifyService.requestRefresh();
-			});
-		}
-		Fonts.SMALL.draw(g, Render2D.trim(Fonts.SMALL, tArtist + "  ·  Spotify", textW), tx, y + 33, Render2D.withAlpha(0xC9D1E3, 0xBB));
+		Fonts.MEDIUM_BOLD.draw(g, Render2D.trim(Fonts.MEDIUM_BOLD, tTitle, textW + 40), tx, y + 16, 0xFFFFFFFF);
+		Fonts.SMALL.draw(g, Render2D.trim(Fonts.SMALL, tArtist + "  ·  Spotify", textW + 40), tx, y + 33, Render2D.withAlpha(0xC9D1E3, 0xBB));
 
 		boolean playing = SpotifyService.isPlaying();
 		boolean hovPlay = inRect(vmx, vmy, buttonCx - 18, buttonCy - 18, 36, 36);

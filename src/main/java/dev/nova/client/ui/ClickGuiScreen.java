@@ -1341,7 +1341,7 @@ public final class ClickGuiScreen extends Screen {
 
 			drawSection(g, th, "General", x, y, w);
 			y += 13;
-			int cardH = 71;
+			int cardH = 48;
 			Render2D.roundedBox(g, x, y, w, cardH, 8, Render2D.withAlpha(th.panelAlt, 0xDC), Render2D.withAlpha(0xFFFFFFFF, 0x20));
 			int rowX = x + 8;
 			int rowW = w - 16;
@@ -1355,12 +1355,6 @@ public final class ClickGuiScreen extends Screen {
 					ConfigManager.menuBlur = !ConfigManager.menuBlur;
 					ConfigManager.markDirty();
 				}, mx, my, "blur");
-			drawToggleRow(g, th, rowX, y + 47, rowW, "Spotify Flying Lyrics", "Spawn rainbow lyric words 8 blocks ahead in the world that float upward while Spotify plays.",
-				ConfigManager.spotifyFlyingLyrics, () -> {
-					ConfigManager.spotifyFlyingLyrics = !ConfigManager.spotifyFlyingLyrics;
-					ConfigManager.markDirty();
-					dev.nova.client.audio.SpotifyService.requestRefresh();
-				}, mx, my, "spotifylyrics");
 			y += cardH + 9;
 
 			drawSection(g, th, "Tools", x, y, w);

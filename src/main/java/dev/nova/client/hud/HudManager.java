@@ -90,10 +90,6 @@ public final class HudManager {
 		}
 		renderAll(g, mc.font);
 		try {
-			dev.nova.client.ui.SpotifyLyricsOverlay.render(g, mc.font);
-		} catch (Throwable ignored) {
-		}
-		try {
 			NotificationManager.render(g, mc.font);
 		} catch (Throwable ignored) {
 		}
