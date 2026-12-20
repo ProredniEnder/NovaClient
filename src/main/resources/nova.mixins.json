@@ -22,6 +22,7 @@
 		"ClientPacketListenerTeleportMixin",
 		"ClientPacketListenerChunkMixin",
 		"DistanceManagerMixin",
+		"ChunkTaskPriorityQueueMixin",
 		"MinecraftUseDelayMixin",
 		"GuiPauseScreenMixin",
 		"HudPauseHideMixin",
