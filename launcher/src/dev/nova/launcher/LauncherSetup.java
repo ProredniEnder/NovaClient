@@ -261,7 +261,10 @@ public final class LauncherSetup {
 			curatedIds.add(m.id());
 		}
 		boolean kangetsu = choices.kangetsuLyrics();
-		int totalSteps = 1 + (optimized ? curated.size() : 0) + (kangetsu ? 1 : 0);
+		// Never downgrade a newer local Kangetsu Lyrics build (e.g. 3.0 beta) to the official CurseForge 1.3.0 file.
+		Path newerKangetsu = kangetsu ? findNewerKangetsu(targets) : null;
+		boolean downloadKangetsu = kangetsu && newerKangetsu == null;
+		int totalSteps = 1 + (optimized ? curated.size() : 0) + (downloadKangetsu ? 1 : 0);
 		int step = 1;
 		log(progress, "Downloading Fabric API (" + step + "/" + totalSteps + ")...");
 		if (optimized) {
@@ -282,9 +285,21 @@ public final class LauncherSetup {
 			}
 		}
 		if (kangetsu) {
-			step++;
-			log(progress, "Downloading Kangetsu Lyrics (optional Spotify lyrics mod, " + step + "/" + totalSteps + ")...");
-			tasks.add(kangetsuTask());
+			if (newerKangetsu != null) {
+				String keepName = newerKangetsu.getFileName().toString();
+				String keepVer = jarVersion(newerKangetsu);
+				log(progress, "Keeping existing newer Kangetsu Lyrics " + keepVer + " (not downgrading to " + KANGETSU_VERSION + ").");
+				for (Path dir : targets) {
+					removeModById(dir, KANGETSU_ID, keepName);
+					if (!dir.equals(newerKangetsu.getParent())) {
+						copyVerified(newerKangetsu, dir.resolve(keepName), null);
+					}
+				}
+			} else {
+				step++;
+				log(progress, "Downloading Kangetsu Lyrics (optional Spotify lyrics mod, " + step + "/" + totalSteps + ")...");
+				tasks.add(kangetsuTask());
+			}
 		} else {
 			int removedKangetsu = 0;
 			for (Path dir : targets) {
@@ -373,6 +388,74 @@ public final class LauncherSetup {
 	private static FileTask kangetsuTask() {
 		return new FileTask(KANGETSU_SLUG, KANGETSU_NAME, KANGETSU_FILENAME, KANGETSU_VERSION,
 			KANGETSU_URL, KANGETSU_SHA1, KANGETSU_SIZE, System.currentTimeMillis());
+	}
+
+	/** Finds an installed Kangetsu Lyrics jar newer than the official CurseForge build, if any. */
+	private static Path findNewerKangetsu(List<Path> targets) {
+		for (Path dir : targets) {
+			if (!Files.isDirectory(dir)) {
+				continue;
+			}
+			try (DirectoryStream<Path> ds = Files.newDirectoryStream(dir, "*.jar")) {
+				for (Path p : ds) {
+					if (!KANGETSU_ID.equals(jarId(p))) {
+						continue;
+					}
+					String ver = jarVersion(p);
+					if (!ver.isBlank() && compareVersions(ver, KANGETSU_VERSION) > 0) {
+						return p;
+					}
+				}
+			} catch (Throwable ignored) {
+			}
+		}
+		return null;
+	}
+
+	private static String jarVersion(Path jar) {
+		try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(jar.toFile())) {
+			java.util.zip.ZipEntry e = zip.getEntry("fabric.mod.json");
+			if (e == null) {
+				return "";
+			}
+			try (InputStream in = zip.getInputStream(e)) {
+				Map<String, Object> o = MiniJson.parseObject(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+				return MiniJson.str(o, "version", "");
+			}
+		} catch (Throwable t) {
+			return "";
+		}
+	}
+
+	private static int compareVersions(String a, String b) {
+		int[] pa = versionParts(a);
+		int[] pb = versionParts(b);
+		int n = Math.max(pa.length, pb.length);
+		for (int i = 0; i < n; i++) {
+			int va = i < pa.length ? pa[i] : 0;
+			int vb = i < pb.length ? pb[i] : 0;
+			if (va != vb) {
+				return Integer.compare(va, vb);
+			}
+		}
+		return 0;
+	}
+
+	private static int[] versionParts(String v) {
+		if (v == null || v.isBlank()) {
+			return new int[]{0};
+		}
+		String core = v.trim().split("[+\\-]", 2)[0];
+		String[] parts = core.split("\\.");
+		int[] out = new int[parts.length];
+		for (int i = 0; i < parts.length; i++) {
+			try {
+				out[i] = Integer.parseInt(parts[i].replaceAll("[^0-9].*$", ""));
+			} catch (Throwable t) {
+				out[i] = 0;
+			}
+		}
+		return out;
 	}
 
 	private static int removePerformanceMods(Path dir, Set<String> curatedIds) {
