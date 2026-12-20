@@ -96,6 +96,7 @@ public final class SetupWizard extends JFrame {
 	private boolean uiMain;
 	private boolean uiMulti;
 	private boolean uiSingle;
+	private boolean kangetsu;
 
 	private int state = 0; // 0 config, 1 installing, 2 done, 3 error
 	private String progressMsg = "Preparing setup...";
@@ -131,6 +132,7 @@ public final class SetupWizard extends JFrame {
 		uiMain = c.novaMainMenu();
 		uiMulti = c.novaMultiplayer();
 		uiSingle = c.novaSingleplayer();
+		kangetsu = c.kangetsuLyrics();
 
 		canvas = new Canvas();
 		setContentPane(canvas);
@@ -424,6 +426,7 @@ public final class SetupWizard extends JFrame {
 		drawHeader(g);
 		drawPerformanceSection(g);
 		drawInterfaceSection(g);
+		drawOptionalSection(g);
 		if (state == 0 || state == 3) {
 			drawInfoAndButtons(g);
 		} else if (state == 1) {
@@ -434,7 +437,7 @@ public final class SetupWizard extends JFrame {
 		if (state == 1) {
 			// dim the choice cards while installing
 			g.setColor(new Color(0x07, 0x0A, 0x12, 110));
-			g.fillRect(0, 46, W, 500);
+			g.fillRect(0, 46, W, 528);
 		}
 	}
 
@@ -466,8 +469,9 @@ public final class SetupWizard extends JFrame {
 	}
 
 	private void drawHeader(Graphics2D g) {
-		text(g, "Set up Nova Client", f(F_SERIF_BI, 38f), TEXT, 48, 98);
-		textTop(g, "Choose your performance mode and which screens Nova replaces. Everything installs automatically — no Java, Gradle or Fabric installer needed.", f(F_SEMI, 12f), MUTED_2, 50, 116);
+		text(g, "Set up Nova Client", f(F_SERIF_BI, 38f), TEXT, 48, 88);
+		Font sf = f(F_SEMI, 11.8f);
+		textTop(g, trimToWidth(g, "Choose performance mode, Nova or vanilla screens and the optional lyrics mod — everything installs automatically.", sf, 840), sf, MUTED_2, 50, 108);
 	}
 
 	private String sectionLabelFont(Graphics2D g, String label, double x, double y) {
@@ -476,10 +480,10 @@ public final class SetupWizard extends JFrame {
 	}
 
 	private void drawPerformanceSection(Graphics2D g) {
-		sectionLabelFont(g, "PERFORMANCE MODE", 50, 160);
-		drawPerformanceCard(g, 48, 180, 414, 112, "opt", true, "Optimized", "RECOMMENDED",
+		sectionLabelFont(g, "PERFORMANCE MODE", 50, 146);
+		drawPerformanceCard(g, 48, 164, 414, 102, "opt", true, "Optimized", "RECOMMENDED",
 			"Installs 9 performance mods (Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling, ...) and enables FPS Boost for maximum FPS.");
-		drawPerformanceCard(g, 478, 180, 414, 112, "van", false, "Vanilla", null,
+		drawPerformanceCard(g, 478, 164, 414, 102, "van", false, "Vanilla", null,
 			"No performance mods and no FPS Boost. Vanilla-style performance and gameplay, with your chosen Nova screens below.");
 	}
 
@@ -528,24 +532,24 @@ public final class SetupWizard extends JFrame {
 	}
 
 	private void drawInterfaceSection(Graphics2D g) {
-		sectionLabelFont(g, "GAME INTERFACE — CHOOSE NOVA OR VANILLA FOR EACH SCREEN", 50, 314);
-		drawUiRow(g, 48, 334, "ui:main", "Main Menu", "Nova custom home screen with themed background and quick navigation instead of the vanilla title screen.", uiMain, true);
-		drawUiRow(g, 48, 404, "ui:multi", "Multiplayer", "Nova server cards with live ping, player count, MOTD, search and custom add / edit / direct-connect dialogs.", uiMulti, false);
-		drawUiRow(g, 48, 474, "ui:single", "Singleplayer", "Nova world cards with world icons, game mode, last played time, search and quick play / edit / delete actions.", uiSingle, false);
+		sectionLabelFont(g, "GAME INTERFACE — CHOOSE NOVA OR VANILLA FOR EACH SCREEN", 50, 284);
+		drawUiRow(g, 48, 302, "ui:main", "Main Menu", "Nova custom home screen with themed background and quick navigation instead of the vanilla title screen.", uiMain, true);
+		drawUiRow(g, 48, 362, "ui:multi", "Multiplayer", "Nova server cards with live ping, player count, MOTD, search and custom add / edit / direct-connect dialogs.", uiMulti, false);
+		drawUiRow(g, 48, 422, "ui:single", "Singleplayer", "Nova world cards with world icons, game mode, last played time, search and quick play / edit / delete actions.", uiSingle, false);
 	}
 
 	private void drawUiRow(Graphics2D g, int x, int y, String key, String title, String desc, boolean nova, boolean isMain) {
-		int w = 844, h = 62;
+		int w = 844, h = 54;
 		boolean hov = state != 1 && inside(mx, my, x, y, w, h);
 		double v = hv(key + ":h", hov);
 		rrBox(g, x, y, w, h, 12, mix(al(PANEL, 238), al(PANEL_ALT, 246), v),
 			mix(new Color(255, 255, 255, 28), al(ACCENT_L, 140), v));
 		// icon tile
-		int ix = x + 14, iy = y + 13;
+		int ix = x + 14, iy = y + 9;
 		rr(g, ix, iy, 36, 36, 10, al(nova ? ACCENT : MUTED, 48));
 		drawRowIcon(g, isMain ? "home" : key.contains("multi") ? "multi" : "world", ix + 18, iy + 18, mix(nova ? ACCENT_L : MUTED, Color.WHITE, 0.3 + 0.4 * v));
-		textTop(g, title, f(F_BOLD, 13.6f), TEXT, x + 62, y + 10);
-		textTop(g, trimToWidth(g, desc, f(F_MED, 10.4f), 520), f(F_MED, 10.4f), al(MUTED, 235), x + 62, y + 30);
+		textTop(g, title, f(F_BOLD, 13.4f), TEXT, x + 62, y + 7);
+		textTop(g, trimToWidth(g, desc, f(F_MED, 10.3f), 520), f(F_MED, 10.3f), al(MUTED, 235), x + 62, y + 26);
 
 		// segmented control (Nova | Vanilla)
 		int sw = 178, sh = 30, sx = x + w - 16 - sw, sy = y + (h - sh) / 2;
@@ -605,6 +609,47 @@ public final class SetupWizard extends JFrame {
 		}
 	}
 
+	private void drawOptionalSection(Graphics2D g) {
+		sectionLabelFont(g, "OPTIONAL MOD — SPOTIFY LYRICS", 50, 494);
+		drawOptionalRow(g, 48, 512, 844, 58);
+	}
+
+	private void drawOptionalRow(Graphics2D g, int x, int y, int w, int h) {
+		boolean hov = state != 1 && inside(mx, my, x, y, w, h);
+		double v = hv("opt:kangetsu", hov);
+		rrBox(g, x, y, w, h, 12, mix(al(PANEL, 238), al(PANEL_ALT, 246), v),
+			mix(new Color(255, 255, 255, 28), al(ACCENT_L, 140), v));
+		int ix = x + 14, iy = y + 11;
+		rr(g, ix, iy, 36, 36, 10, al(kangetsu ? ACCENT : MUTED, 48));
+		drawRowIcon(g, "music", ix + 18, iy + 18, mix(kangetsu ? ACCENT_L : MUTED, Color.WHITE, 0.3 + 0.4 * v));
+		Font tf = f(F_BOLD, 13.4f);
+		textTop(g, "Kangetsu Lyrics", tf, TEXT, x + 62, y + 8);
+		double titleW = tw(g, "Kangetsu Lyrics", tf);
+		Font bf = f(F_BOLD, 8.2f);
+		double bw = tw(g, "OPTIONAL", bf) + 16;
+		rrBox(g, x + 62 + titleW + 10, y + 10, bw, 18, 6, al(ACCENT, 34), al(ACCENT_L, 115));
+		textCenter(g, "OPTIONAL", bf, ACCENT_L, x + 62 + titleW + 10 + bw / 2.0, y + 22.4);
+		String desc = "Third-party Spotify lyrics mod by Kangetsu (ARR). Official CurseForge download, SHA-1 verified — not bundled with Nova.";
+		textTop(g, trimToWidth(g, desc, f(F_MED, 10.3f), w - 62 - 100), f(F_MED, 10.3f), al(MUTED, 235), x + 62, y + 28);
+
+		// toggle switch
+		int sw = 46, sh = 26, sx = x + w - 16 - sw, sy = y + (h - sh) / 2;
+		rrBox(g, sx, sy, sw, sh, 13, al(kangetsu ? ACCENT : new Color(0x2A, 0x30, 0x4A), 235),
+			al(kangetsu ? ACCENT_L : Color.WHITE, kangetsu ? 150 : 45));
+		double kx = kangetsu ? sx + sw - 13 : sx + 13;
+		g.setColor(kangetsu ? Color.WHITE : new Color(0xB6, 0xBD, 0xD8));
+		g.fill(new Ellipse2D.Double(kx - 9, sy + sh / 2.0 - 9, 18, 18));
+		textRight(g, kangetsu ? "ON" : "OFF", f(F_BOLD, 9.6f), kangetsu ? ACCENT_L : MUTED, sx - 10, sy + 17.5);
+		if (state != 1) {
+			Runnable toggle = () -> {
+				kangetsu = !kangetsu;
+				canvas.repaint();
+			};
+			hot(x, y, w, h, toggle);
+			hot(sx, sy, sw, sh, toggle);
+		}
+	}
+
 	private void drawRowIcon(Graphics2D g, String kind, double cx, double cy, Color c) {
 		g.setColor(c);
 		g.setStroke(new BasicStroke(1.7f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
@@ -627,6 +672,14 @@ public final class SetupWizard extends JFrame {
 				g.draw(new java.awt.geom.Line2D.Double(cx - 4.5, cy + 0.5, cx + 4.5, cy + 0.5));
 				g.draw(new java.awt.geom.Line2D.Double(cx, cy - 4, cx, cy + 5));
 			}
+			case "music" -> {
+				g.fill(new Ellipse2D.Double(cx - 8, cy + 1, 8, 6));
+				g.fill(new Ellipse2D.Double(cx + 1, cy - 2, 8, 6));
+				g.draw(new java.awt.geom.Line2D.Double(cx - 1, cy + 4, cx - 1, cy - 8));
+				g.draw(new java.awt.geom.Line2D.Double(cx + 8, cy + 1, cx + 8, cy - 10));
+				g.draw(new java.awt.geom.Line2D.Double(cx - 1, cy - 8, cx + 8, cy - 10));
+				g.draw(new java.awt.geom.Line2D.Double(cx - 1, cy - 4, cx + 8, cy - 6));
+			}
 			default -> {
 				g.draw(new RoundRectangle2D.Double(cx - h, cy - h + 1, 16, 14, 4, 4));
 				g.draw(new java.awt.geom.Line2D.Double(cx - 4, cy - 1, cx + 4, cy - 1));
@@ -636,40 +689,42 @@ public final class SetupWizard extends JFrame {
 	}
 
 	private void drawInfoAndButtons(Graphics2D g) {
-		int x = 48, y = 550, w = 844, h = 58;
+		int x = 48, y = 582, w = 844, h = 54;
 		rrBox(g, x, y, w, h, 12, al(new Color(0x0C, 0x10, 0x21), 235), new Color(255, 255, 255, 24));
-		Font f1 = f(F_BOLD, 11.4f);
-		Font f2 = f(F_MED, 10.5f);
-		String l1 = "Auto setup installs Fabric 26.2, Nova Client and Fabric API into your Minecraft profile (no Java or Fabric installer needed).";
-		String l2 = optimized
-			? "Optimized: + 9 performance mods (Sodium, Lithium, FerriteCore, ...) and FPS Boost enabled."
-			: "Vanilla mode: no performance mods and no FPS Boost; Nova screens follow your choices above.";
-		textTop(g, trimToWidth(g, l1, f1, w - 36), f1, new Color(0xE2, 0xE5, 0xF5), x + 16, y + 9);
-		textTop(g, trimToWidth(g, l2, f2, w - 36), f2, optimized ? new Color(0x9A, 0xE6, 0xC4) : new Color(0xF2, 0xD2, 0xB4), x + 16, y + 30);
-
+		Font f1 = f(F_BOLD, 11.2f);
+		Font f2 = f(F_MED, 10.3f);
+		String l1 = "Auto setup installs Fabric 26.2, Nova Client, Fabric API and your optional choices into Minecraft (no Java or Fabric installer needed).";
+		String l2 = (optimized
+			? "Optimized: + 9 performance mods and FPS Boost"
+			: "Vanilla mode: no performance mods and no FPS Boost")
+			+ " · Kangetsu Lyrics: " + (kangetsu ? "included (official download)" : "skipped") + ".";
+		textTop(g, trimToWidth(g, l1, f1, w - 36), f1, new Color(0xE2, 0xE5, 0xF5), x + 16, y + 7);
 		if (state == 3) {
-			Font ef = f(F_BOLD, 11.4f);
-			textTop(g, trimToWidth(g, "Setup failed: " + errorMsg, ef, w - 36), ef, new Color(0xFF, 0x9F, 0xB2), x + 16, y + 44);
+			Font ef = f(F_BOLD, 10.6f);
+			textTop(g, trimToWidth(g, "Setup failed: " + errorMsg, ef, w - 36), ef, new Color(0xFF, 0x9F, 0xB2), x + 16, y + 27);
+		} else {
+			textTop(g, trimToWidth(g, l2, f2, w - 36), f2, optimized ? new Color(0x9A, 0xE6, 0xC4) : new Color(0xF2, 0xD2, 0xB4), x + 16, y + 27);
 		}
 
 		// secondary button: reset recommended
-		drawButton(g, "reset", 48, 634, 190, 42, "Use recommended", f(F_SEMI, 12.2f), 0, true, () -> {
+		drawButton(g, "reset", 48, 654, 190, 42, "Use recommended", f(F_SEMI, 12.2f), 0, true, () -> {
 			optimized = true;
 			uiMain = true;
 			uiMulti = true;
 			uiSingle = true;
+			kangetsu = true;
 			canvas.repaint();
 		});
 		if (state == 3) {
-			drawButton(g, "openany", 578, 634, 138, 42, "Open Launcher", f(F_SEMI, 11.6f), 0, true, this::openLauncherAnyway);
-			drawButton(g, "retry", 726, 634, 166, 42, "Retry Setup", f(F_BOLD, 12.6f), 1, true, this::startInstall);
+			drawButton(g, "openany", 578, 654, 138, 42, "Open Launcher", f(F_SEMI, 11.6f), 0, true, this::openLauncherAnyway);
+			drawButton(g, "retry", 726, 654, 166, 42, "Retry Setup", f(F_BOLD, 12.6f), 1, true, this::startInstall);
 		} else {
-			drawButton(g, "install", 652, 634, 240, 42, "Install & Continue", f(F_BOLD, 13.4f), 1, true, this::startInstall);
+			drawButton(g, "install", 652, 654, 240, 42, "Install & Continue", f(F_BOLD, 13.4f), 1, true, this::startInstall);
 		}
 	}
 
 	private void drawInstalling(Graphics2D g) {
-		int x = 48, y = 550, w = 844, h = 126;
+		int x = 48, y = 574, w = 844, h = 124;
 		rrBox(g, x, y, w, h, 14, al(new Color(0x0C, 0x10, 0x21), 250), al(ACCENT_L, 150));
 		drawSpinner(g, x + 34, y + 34, 10, ACCENT_L);
 		textTop(g, "Installing Nova Client...", f(F_BOLD, 15f), TEXT, x + 60, y + 15);
@@ -691,13 +746,14 @@ public final class SetupWizard extends JFrame {
 	}
 
 	private void drawDone(Graphics2D g) {
-		int x = 48, y = 550, w = 844, h = 126;
+		int x = 48, y = 574, w = 844, h = 124;
 		rrBox(g, x, y, w, h, 14, al(new Color(0x0C, 0x10, 0x21), 250), al(SUCCESS, 160));
 		rr(g, x + 22, y + 22, 28, 28, 9, al(SUCCESS, 40));
 		drawCheck(g, x + 36, y + 36, 16, SUCCESS);
 		textTop(g, "You're all set!", f(F_BOLD, 16f), TEXT, x + 64, y + 16);
 		int mods = result == null ? 0 : result.mods();
-		String ready = "Fabric 26.2 profile, Nova Client and Fabric API are installed" + (mods > 0 ? " with " + mods + " performance mods" : " (Vanilla mode, no performance mods)") + ".";
+		String ready = "Fabric 26.2, Nova Client and Fabric API" + (mods > 0 ? " + " + mods + " performance mods" : " (Vanilla mode, no performance mods)")
+			+ " + Kangetsu Lyrics: " + (kangetsu ? "included" : "skipped") + ".";
 		textTop(g, trimToWidth(g, ready, f(F_SEMI, 11.2f), w - 90), f(F_SEMI, 11.2f), MUTED_2, x + 64, y + 42);
 		String screens = "Interface: Main Menu " + (uiMain ? "Nova" : "Vanilla") + " • Multiplayer " + (uiMulti ? "Nova" : "Vanilla") + " • Singleplayer " + (uiSingle ? "Nova" : "Vanilla");
 		textTop(g, screens, f(F_MED, 10.6f), al(ACCENT_L, 235), x + 64, y + 63);
@@ -746,7 +802,7 @@ public final class SetupWizard extends JFrame {
 		if (state == 1) {
 			return;
 		}
-		LauncherSetup.saveChoices(optimized, uiMain, uiMulti, uiSingle);
+		LauncherSetup.saveChoices(optimized, uiMain, uiMulti, uiSingle, kangetsu);
 		state = 1;
 		errorMsg = "";
 		progressMsg = "Preparing setup...";

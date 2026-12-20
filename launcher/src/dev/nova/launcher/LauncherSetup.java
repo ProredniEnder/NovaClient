@@ -42,7 +42,7 @@ public final class LauncherSetup {
 	}
 
 	/** Choices made in the Nova Setup Wizard (stored in launcher.properties). */
-	public record Choices(String performanceMode, String mainMenu, String multiplayer, String singleplayer) {
+	public record Choices(String performanceMode, String mainMenu, String multiplayer, String singleplayer, boolean kangetsuLyrics) {
 		public boolean optimized() {
 			return !"vanilla".equalsIgnoreCase(performanceMode);
 		}
@@ -63,8 +63,9 @@ public final class LauncherSetup {
 	public static Choices loadChoices() {
 		Properties p = LauncherTasks.loadPrefs();
 		String perf = "vanilla".equalsIgnoreCase(p.getProperty("performanceMode", "optimized").trim()) ? "vanilla" : "optimized";
+		boolean kangetsu = "true".equalsIgnoreCase(p.getProperty("kangetsuLyrics", "false").trim());
 		return new Choices(perf, uiChoice(p.getProperty("uiMainMenu", "nova")),
-			uiChoice(p.getProperty("uiMultiplayer", "nova")), uiChoice(p.getProperty("uiSingleplayer", "nova")));
+			uiChoice(p.getProperty("uiMultiplayer", "nova")), uiChoice(p.getProperty("uiSingleplayer", "nova")), kangetsu);
 	}
 
 	private static String uiChoice(String raw) {
@@ -72,12 +73,24 @@ public final class LauncherSetup {
 	}
 
 	public static void saveChoices(boolean optimized, boolean novaMainMenu, boolean novaMultiplayer, boolean novaSingleplayer) {
+		Choices c = loadChoices();
+		saveChoices(optimized, novaMainMenu, novaMultiplayer, novaSingleplayer, c.kangetsuLyrics());
+	}
+
+	public static void saveChoices(boolean optimized, boolean novaMainMenu, boolean novaMultiplayer, boolean novaSingleplayer, boolean kangetsuLyrics) {
 		Properties p = LauncherTasks.loadPrefs();
 		p.setProperty("performanceMode", optimized ? "optimized" : "vanilla");
 		p.setProperty("uiMainMenu", novaMainMenu ? "nova" : "vanilla");
 		p.setProperty("uiMultiplayer", novaMultiplayer ? "nova" : "vanilla");
 		p.setProperty("uiSingleplayer", novaSingleplayer ? "nova" : "vanilla");
+		p.setProperty("kangetsuLyrics", kangetsuLyrics ? "true" : "false");
 		LauncherTasks.savePrefs(p);
+	}
+
+	/** Enables or disables the optional Kangetsu Lyrics (Spotify lyrics) mod without changing the other choices. */
+	public static void setKangetsuLyrics(boolean include) {
+		Choices c = loadChoices();
+		saveChoices(c.optimized(), c.novaMainMenu(), c.novaMultiplayer(), c.novaSingleplayer(), include);
 	}
 
 	private static final String MC_VERSION = "26.2";
@@ -86,6 +99,19 @@ public final class LauncherSetup {
 	private static final String MODRINTH_API = "https://api.modrinth.com/v2";
 	private static final String MOJANG_MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json";
 	private static final String USER_AGENT = "NovaLauncher/0.1.0 (Minecraft 26.2 Fabric auto-setup)";
+
+	// Optional third-party Spotify lyrics mod (Kangetsu Lyrics by Kangetsu, all rights reserved).
+	// It is NOT bundled or reuploaded: the launcher downloads the official file directly from the
+	// author's CurseForge page/CDN and verifies its SHA-1 hash before installing it.
+	public static final String KANGETSU_ID = "kangetsulyrics";
+	public static final String KANGETSU_NAME = "Kangetsu Lyrics";
+	public static final String KANGETSU_SLUG = "kangetsu-lyrics";
+	public static final String KANGETSU_VERSION = "1.3.0+26.2";
+	public static final String KANGETSU_FILENAME = "kangetsulyrics-1.3.0+26.2.jar";
+	public static final String KANGETSU_URL = "https://mediafilez.forgecdn.net/files/9319/385/kangetsulyrics-1.3.0%2B26.2.jar";
+	public static final String KANGETSU_PAGE = "https://www.curseforge.com/minecraft/mc-mods/kangetsu-lyrics";
+	public static final String KANGETSU_SHA1 = "3afd807067179217583026bdb80d2cb9427bb2e4";
+	public static final long KANGETSU_SIZE = 565366L;
 
 	private LauncherSetup() {
 	}
@@ -130,6 +156,9 @@ public final class LauncherSetup {
 						return true;
 					}
 				}
+			}
+			if (choices.kangetsuLyrics() && !have.containsKey(KANGETSU_ID)) {
+				return true;
 			}
 			return false;
 		} catch (Throwable t) {
@@ -221,7 +250,8 @@ public final class LauncherSetup {
 		log(progress, "Installing Nova Client jar...");
 		installNovaJar(novaSrc, targets);
 
-		// 2) Collect files to download: Fabric API always, curated performance mods only in Optimized mode
+		// 2) Collect files to download: Fabric API always, curated performance mods only in Optimized mode,
+		//    and the optional Kangetsu Lyrics (Spotify lyrics) mod when selected in the Setup Wizard.
 		List<FileTask> tasks = new ArrayList<>();
 		Map<String, Object> fapiVersion = resolveFabricApi();
 		tasks.add(fileTask("fabric-api", "Fabric API", "fabric-api", FABRIC_API_VERSION, fapiVersion));
@@ -230,10 +260,11 @@ public final class LauncherSetup {
 		for (LauncherTasks.CuratedMod m : curated) {
 			curatedIds.add(m.id());
 		}
+		boolean kangetsu = choices.kangetsuLyrics();
+		int totalSteps = 1 + (optimized ? curated.size() : 0) + (kangetsu ? 1 : 0);
+		int step = 1;
+		log(progress, "Downloading Fabric API (" + step + "/" + totalSteps + ")...");
 		if (optimized) {
-			int totalSteps = curated.size() + 1;
-			int step = 1;
-			log(progress, "Downloading Fabric API (1/" + totalSteps + ")...");
 			for (LauncherTasks.CuratedMod mod : curated) {
 				step++;
 				log(progress, "Downloading " + mod.name() + " (" + step + "/" + totalSteps + ")...");
@@ -241,13 +272,26 @@ public final class LauncherSetup {
 				tasks.add(fileTask(mod.slug(), mod.name(), mod.id(), mod.version(), version));
 			}
 		} else {
-			log(progress, "Vanilla mode: downloading Fabric API (performance mods skipped)...");
+			log(progress, "Vanilla mode: performance mods skipped...");
 			int removedPerf = 0;
 			for (Path dir : targets) {
 				removedPerf += removePerformanceMods(dir, curatedIds);
 			}
 			if (removedPerf > 0) {
 				log(progress, "Removed " + removedPerf + " performance mod file(s) (Vanilla mode).");
+			}
+		}
+		if (kangetsu) {
+			step++;
+			log(progress, "Downloading Kangetsu Lyrics (optional Spotify lyrics mod, " + step + "/" + totalSteps + ")...");
+			tasks.add(kangetsuTask());
+		} else {
+			int removedKangetsu = 0;
+			for (Path dir : targets) {
+				removedKangetsu += removeModById(dir, KANGETSU_ID, null);
+			}
+			if (removedKangetsu > 0) {
+				log(progress, "Removed Kangetsu Lyrics (optional mod not selected).");
 			}
 		}
 
@@ -278,6 +322,9 @@ public final class LauncherSetup {
 				}
 				if ("fabric-api".equals(task.slug)) {
 					deleteOtherFabricApi(dir, task.filename);
+				}
+				if (KANGETSU_SLUG.equals(task.slug)) {
+					removeModById(dir, KANGETSU_ID, task.filename);
 				}
 				if (copyVerified(cached, dir.resolve(task.filename), task.sha1)) {
 					copied++;
@@ -318,8 +365,14 @@ public final class LauncherSetup {
 			Files.move(tmp, mf, StandardCopyOption.REPLACE_EXISTING);
 		}
 		int perfCount = optimized ? curated.size() : 0;
-		log(progress, "Fabric " + fabricId + " ready (" + (optimized ? perfCount + " performance mods" : "Vanilla mode, no performance mods") + ").");
+		String optional = kangetsu ? ", optional Kangetsu Lyrics" : "";
+		log(progress, "Fabric " + fabricId + " ready (" + (optimized ? perfCount + " performance mods" : "Vanilla mode, no performance mods") + optional + ").");
 		return new Result(fabricId, LauncherTasks.profileGameDir().toString(), perfCount, copied, downloaded);
+	}
+
+	private static FileTask kangetsuTask() {
+		return new FileTask(KANGETSU_SLUG, KANGETSU_NAME, KANGETSU_FILENAME, KANGETSU_VERSION,
+			KANGETSU_URL, KANGETSU_SHA1, KANGETSU_SIZE, System.currentTimeMillis());
 	}
 
 	private static int removePerformanceMods(Path dir, Set<String> curatedIds) {
@@ -331,6 +384,32 @@ public final class LauncherSetup {
 			for (Path p : ds) {
 				String id = jarId(p);
 				if (id != null && curatedIds.contains(id)) {
+					try {
+						if (Files.deleteIfExists(p)) {
+							removed++;
+						}
+					} catch (Throwable ignored) {
+					}
+				}
+			}
+		} catch (Throwable ignored) {
+		}
+		return removed;
+	}
+
+	/** Deletes jars with a matching fabric.mod.json id; keeps keepFilename when it is non-null. */
+	private static int removeModById(Path dir, String modId, String keepFilename) {
+		int removed = 0;
+		if (!Files.isDirectory(dir)) {
+			return 0;
+		}
+		try (DirectoryStream<Path> ds = Files.newDirectoryStream(dir, "*.jar")) {
+			for (Path p : ds) {
+				if (keepFilename != null && p.getFileName().toString().equals(keepFilename)) {
+					continue;
+				}
+				String id = jarId(p);
+				if (modId.equals(id)) {
 					try {
 						if (Files.deleteIfExists(p)) {
 							removed++;

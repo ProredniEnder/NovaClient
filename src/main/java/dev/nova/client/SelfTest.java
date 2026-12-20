@@ -1,7 +1,6 @@
 package dev.nova.client;
 
 import dev.nova.client.audio.NovaSounds;
-import dev.nova.client.audio.SpotifyService;
 import dev.nova.client.hud.HudManager;
 import dev.nova.client.mods.ModInstaller;
 import dev.nova.client.module.Module;
@@ -1007,9 +1006,6 @@ public final class SelfTest {
 				next(140);
 			}
 			case 133 -> {
-				NovaClient.LOGGER.info("[Nova] SelfTest: pause Spotify hasSession={} bridge={} title='{}' artist='{}' status={} art={} artVersion={} dur={} pos={} error={}",
-					SpotifyService.hasSession(), SpotifyService.bridgeAlive(), SpotifyService.title(), SpotifyService.artist(),
-					SpotifyService.status(), SpotifyService.artReady(), SpotifyService.artVersion(), SpotifyService.durationMs(), SpotifyService.positionMs(), SpotifyService.error());
 				shot(mc, "world_pause");
 				next(WAIT);
 			}

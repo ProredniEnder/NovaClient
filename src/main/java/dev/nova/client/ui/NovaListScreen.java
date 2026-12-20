@@ -33,7 +33,6 @@ public abstract class NovaListScreen extends Screen {
 	protected static final float VW = 1280.0f;
 	protected static final float VH = 720.0f;
 	protected static final Identifier EMBLEM = Identifier.fromNamespaceAndPath("nova", "textures/gui/loading_emblem.png");
-	protected static final Identifier MEDIA_ICONS = Identifier.fromNamespaceAndPath("nova", "textures/gui/media_icons.png");
 
 	protected static final float LIST_X = 64f;
 	protected static final float LIST_Y = 202f;

@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Nova Client — Minecraft 26.2 Fabric Client &amp; One-Click Launcher</title>
-  <meta name="description" content="Nova Client is a modern Minecraft 26.2 Fabric PvP and DonutSMP client with its own Windows launcher, automatic setup, 33 modules, BaseHunter, ESP, visual themes and a custom pause menu. Download the setup installer or portable ZIP.">
+  <meta name="description" content="Nova Client is a modern Minecraft 26.2 Fabric PvP and DonutSMP client with its own Windows launcher, automatic setup, 33 modules, BaseHunter, ESP, visual themes, a custom pause menu and optional Kangetsu Lyrics. Download the setup installer or portable ZIP.">
   <meta name="theme-color" content="#0a0b1c">
   <meta property="og:title" content="Nova Client — Minecraft 26.2 Fabric Client &amp; One-Click Launcher">
-  <meta property="og:description" content="One click. Fully set up. Fabric 26.2, Nova Client, Fabric API and performance mods installed automatically — then the official launcher presses Play for you.">
+  <meta property="og:description" content="One click. Fully set up. Fabric 26.2, Nova Client, Fabric API, performance mods and optional Kangetsu Lyrics installed automatically — then the official launcher presses Play for you.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="assets/img/launcher-home.webp">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
@@ -123,6 +123,7 @@
               <ul class="check-list">
                 <li>Creates the <code>fabric-loader-26.2</code> profile and installs Nova Client + Fabric API</li>
                 <li>Downloads 9 curated performance mods from Modrinth with SHA-1 verification</li>
+                <li>Optional <strong>Kangetsu Lyrics</strong> (Spotify lyrics) — official CurseForge download, SHA-1 verified, never bundled</li>
                 <li>Selects your profile and auto-presses Play — or use <strong>Official Launcher</strong> for manual control</li>
                 <li>Version picker with every profile from <code>launcher_profiles.json</code></li>
               </ul>
@@ -139,17 +140,18 @@
             <div class="bento-copy">
               <span class="tag cyan">FIRST-RUN SETUP WIZARD</span>
               <h3>Make it yours</h3>
-              <p>Choose your performance mode and which screens Nova replaces. Everything installs automatically and can be changed later in Settings → <em>Run Setup Wizard</em>.</p>
+              <p>Choose your performance mode, which screens Nova replaces and whether to add the optional Spotify lyrics mod. Everything installs automatically and can be changed later with <em>Run Setup Wizard</em>.</p>
               <ul class="check-list">
                 <li><strong>Optimized</strong> — 9 performance mods + FPS Boost preset</li>
                 <li><strong>Vanilla</strong> — no performance mods, clean vanilla speed</li>
                 <li><strong>Nova or Vanilla UI</strong> for Main Menu, Multiplayer and Singleplayer</li>
+                <li><strong>Kangetsu Lyrics</strong> — optional third-party Spotify lyrics mod (official download, not bundled)</li>
               </ul>
             </div>
             <div class="bento-shot">
               <div class="app-frame tilt-right">
                 <div class="app-bar"><span></span><span></span><span></span><em>Nova Client Setup</em></div>
-                <img src="assets/img/setup-wizard.webp" alt="Nova Client Setup Wizard with Optimized and Vanilla performance modes and Nova or Vanilla interface choices" loading="lazy" width="940" height="720">
+                <img src="assets/img/setup-wizard.webp" alt="Nova Client Setup Wizard with Optimized and Vanilla performance modes, Nova or Vanilla interface choices and the optional Kangetsu Lyrics toggle" loading="lazy" width="940" height="720">
               </div>
             </div>
           </article>
@@ -157,18 +159,18 @@
           <article class="bento-card span-6 reveal">
             <div class="bento-copy">
               <span class="tag">MODS</span>
-              <h3>Performance mods, handled</h3>
-              <p>See every curated mod at a glance — Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling, MoreCulling, Cloth Config, Krypton and BadOptimizations — plus Nova Client and Fabric API.</p>
+              <h3>Mods, handled</h3>
+              <p>See every curated mod at a glance — Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling, MoreCulling, Cloth Config, Krypton and BadOptimizations — plus Nova Client, Fabric API and the optional Kangetsu Lyrics card.</p>
               <ul class="check-list">
                 <li>Installed / Missing status read from <code>fabric.mod.json</code></li>
-                <li>One <strong>Install / Update all</strong> button</li>
-                <li>Quick access to the mods folder</li>
+                <li>Optional <strong>Kangetsu Lyrics</strong> (Spotify) with one-click Install / Remove</li>
+                <li>One <strong>Install / Update all</strong> button and quick mods folder access</li>
               </ul>
             </div>
             <div class="bento-shot">
               <div class="app-frame">
                 <div class="app-bar"><span></span><span></span><span></span><em>Nova Launcher — Mods</em></div>
-                <img src="assets/img/launcher-mods.webp" alt="Nova Launcher mods tab showing 9 performance mods, Nova Client and Fabric API with Installed status" loading="lazy" width="1180" height="744">
+                <img src="assets/img/launcher-mods.webp" alt="Nova Launcher mods tab showing 9 performance mods, Nova Client, Fabric API and the optional Kangetsu Lyrics card" loading="lazy" width="1180" height="744">
               </div>
             </div>
           </article>
@@ -234,10 +236,10 @@
           </article>
 
           <article class="feature-card reveal">
-            <div class="f-icon pink"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6Z"/></svg></div>
-            <h3>Nova Pause + Spotify</h3>
-            <p>Esc opens a custom dashboard instead of the vanilla menu: live Spotify controls via Windows SMTC (album art, play/pause, next/previous, seek), scene check, FPS / RAM, clock &amp; weather, your skin card and a 3D player model.</p>
-            <div class="f-tags"><span>Spotify card</span><span>Scene check</span><span>3D player model</span></div>
+            <div class="f-icon pink"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M4 4h7v7H4V4Zm9 0h7v4h-7V4ZM4 13h7v7H4v-7Zm9 2h7v5h-7v-5Z"/></svg></div>
+            <h3>Nova Pause</h3>
+            <p>Esc opens a custom dashboard instead of the vanilla menu: scene check, FPS / RAM, clock &amp; weather, your skin card and a 3D player model, plus quick actions for Options, Advancements, Statistics, Mods and Disconnect.</p>
+            <div class="f-tags"><span>Scene check</span><span>Performance</span><span>Clock &amp; weather</span><span>3D player model</span></div>
           </article>
 
           <article class="feature-card reveal">
@@ -271,7 +273,7 @@
           <div class="video-copy">
             <div class="kicker"><span class="dot"></span> SHOWCASE VIDEO</div>
             <h2>See Nova <em>in action</em></h2>
-            <p>An 80-second tour of Nova Launcher and Nova Client: one-click Launch, the Setup Wizard, mods, the ClickGUI, BaseHunter, ESP, Nova Pause with Spotify and custom server lists.</p>
+            <p>An 80-second tour of Nova Launcher and Nova Client: one-click Launch, the Setup Wizard, mods, the ClickGUI, BaseHunter, ESP, the Nova Pause dashboard and custom server lists.</p>
             <div class="video-meta"><span>1080p60</span><span>MP4 · H.264</span><span>~80 seconds</span></div>
             <a class="btn btn-primary" href="https://github.com/ProredniEnder/NovaClient/releases/download/v0.1.0-alpha/NovaClient-Launcher-Showcase-1080p60.mp4" target="_blank" rel="noopener">
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11-6.86a1 1 0 0 0 0-1.7l-11-6.86A1 1 0 0 0 8 5.14Z"/></svg>
@@ -279,7 +281,7 @@
             </a>
           </div>
           <a class="video-poster" href="https://github.com/ProredniEnder/NovaClient/releases/download/v0.1.0-alpha/NovaClient-Launcher-Showcase-1080p60.mp4" target="_blank" rel="noopener" aria-label="Play Nova Client showcase video">
-            <img src="assets/img/pause-spotify.webp" alt="Nova Pause screen with Spotify card in Minecraft" loading="lazy" width="1280" height="720">
+            <img src="assets/img/pause.webp" alt="Nova Pause dashboard in Minecraft with scene check, performance, clock and 3D player model" loading="lazy" width="1280" height="720">
             <span class="play-btn" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="30" height="30"><path fill="currentColor" d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11-6.86a1 1 0 0 0 0-1.7l-11-6.86A1 1 0 0 0 8 5.14Z"/></svg>
             </span>
@@ -344,9 +346,9 @@
             <img src="assets/img/storage-esp.webp" alt="Storage and item ESP boxes with labels in Minecraft" loading="lazy" width="1280" height="720">
             <span class="gi-cap">Storage, Block &amp; Item ESP</span>
           </button>
-          <button class="gallery-item wide reveal" data-cat="ui" data-src="assets/img/pause-spotify.webp" data-title="Nova Pause + Spotify">
-            <img src="assets/img/pause-spotify.webp" alt="Nova Pause screen with Spotify card, scene check and player model" loading="lazy" width="1280" height="720">
-            <span class="gi-cap">Nova Pause — Spotify, scene, performance &amp; clock</span>
+          <button class="gallery-item wide reveal" data-cat="ui" data-src="assets/img/pause.webp" data-title="Nova Pause">
+            <img src="assets/img/pause.webp" alt="Nova Pause screen with scene check, performance, clock and player model" loading="lazy" width="1280" height="720">
+            <span class="gi-cap">Nova Pause — scene, performance, clock &amp; player model</span>
           </button>
           <button class="gallery-item reveal" data-cat="ui" data-src="assets/img/multiplayer.webp" data-title="Multiplayer — custom server list">
             <img src="assets/img/multiplayer.webp" alt="Nova Client custom multiplayer server list with live ping and players" loading="lazy" width="1280" height="720">
@@ -467,6 +469,10 @@
           <details>
             <summary>Do I need to install Java, Fabric or the Fabric API manually?</summary>
             <p>No. The bundled package includes a Java 25 runtime for Nova Launcher, and the Setup Wizard creates the <code>fabric-loader-26.2</code> profile and installs Nova Client, Fabric API and the optional performance mods automatically.</p>
+          </details>
+          <details>
+            <summary>How does the optional Kangetsu Lyrics mod work?</summary>
+            <p>The Setup Wizard and the Launcher Mods tab let you enable or remove the third-party Kangetsu Lyrics mod (Spotify lyrics by Kangetsu, All Rights Reserved; off by default). Nova does not bundle or reupload it — the launcher downloads the official file from its CurseForge page with SHA-1 verification and installs it into your Fabric 26.2 profile, or removes it when you turn the option off.</p>
           </details>
           <details>
             <summary>How does the one-click Launch work?</summary>

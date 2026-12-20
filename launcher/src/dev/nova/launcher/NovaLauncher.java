@@ -125,6 +125,7 @@ public final class NovaLauncher extends JFrame {
 	private int tab = 0; // 0 Home, 1 Mods, 2 Settings
 	private int cardTab = 0; // 0 Client, 1 Performance
 	private List<LauncherTasks.ModStatus> modStatuses = new ArrayList<>();
+	private String kangetsuFile = null;
 	private long modsLoadedAt = 0L;
 
 	// animacije
@@ -253,6 +254,7 @@ public final class NovaLauncher extends JFrame {
 
 	private void reloadMods() {
 		modStatuses = LauncherTasks.modStatuses();
+		kangetsuFile = LauncherTasks.scanInstalledModIds().get(LauncherSetup.KANGETSU_ID);
 		modsLoadedAt = System.currentTimeMillis();
 	}
 
@@ -1055,9 +1057,9 @@ public final class NovaLauncher extends JFrame {
 
 	private void drawMods(Graphics2D g) {
 		LauncherSetup.Choices setupChoices = LauncherSetup.loadChoices();
-		drawSectionTitle(g, "Performance mods", setupChoices.optimized()
-			? "9 curated Modrinth mods — installed automatically with SHA-1 verification into your Fabric 26.2 profile."
-			: "Vanilla mode — performance mods are skipped. Run the Setup Wizard (Settings) to switch to Optimized mode.");
+		drawSectionTitle(g, "Mods", setupChoices.optimized()
+			? "9 curated performance mods + optional Kangetsu Lyrics (Spotify) — SHA-1 verified into your Fabric 26.2 profile."
+			: "Vanilla mode — performance mods are skipped. Optional Kangetsu Lyrics can still be toggled below.");
 		drawActionButton(g, 990, 68, 170, 38, "mods:install", "Install / Update all", f(F_BOLD, 12.4f), true, busy ? null : this::updateMods);
 		drawActionButton(g, 826, 68, 152, 38, "mods:folder", "Open mods folder", f(F_SEMI, 12f), false, () -> LauncherTasks.openPath(LauncherTasks.profileGameDir().resolve("mods")));
 
@@ -1083,7 +1085,7 @@ public final class NovaLauncher extends JFrame {
 			"nova-client-0.1.0-alpha.jar — this client with modules, HUD, ClickGUI and Donut tools.", novaJar);
 		drawExtraModCard(g, 20 + cardW + gap, y0 + 3 * (cardH + gapY), cardW, cardH, "modx:fapi", "Fabric API",
 			"Required Fabric API for Minecraft 26.2 — installed automatically by auto setup.", fapiJar);
-		drawSuiteCard(g, 20 + 2 * (cardW + gap), y0 + 3 * (cardH + gapY), cardW, cardH);
+		drawKangetsuCard(g, 20 + 2 * (cardW + gap), y0 + 3 * (cardH + gapY), cardW, cardH, setupChoices.kangetsuLyrics());
 	}
 
 	private void drawModCard(Graphics2D g, LauncherTasks.ModStatus st, int x, int y, int w, int h) {
@@ -1155,18 +1157,56 @@ public final class NovaLauncher extends JFrame {
 		textTop(g, trimToWidth(g, foot, f(F_SEMI, 10.1f), w - 52), f(F_SEMI, 10.1f), al(MUTED, 220), x + 28, fy - 8.5);
 	}
 
-	private void drawSuiteCard(Graphics2D g, int x, int y, int w, int h) {
-		double v = hv("modx:suite", inside(mx, my, x, y, w, h), 16);
+	private void drawKangetsuCard(Graphics2D g, int x, int y, int w, int h, boolean selected) {
+		boolean installed = kangetsuFile != null;
+		boolean pending = selected && !installed;
+		double v = hv("modx:kangetsu", inside(mx, my, x, y, w, h), 16);
 		g.setPaint(new LinearGradientPaint(x, y, x + w, y + h, new float[]{0f, 1f},
 			new Color[]{mix(al(new Color(0x1A, 0x1E, 0x3C), 250), al(new Color(0x22, 0x26, 0x4E), 250), v),
 				mix(al(new Color(0x2B, 0x24, 0x66), 250), al(new Color(0x3B, 0x30, 0x88), 250), v)}));
 		g.fill(new RoundRectangle2D.Double(x, y, w, h, 28, 28));
 		rrBox(g, x, y, w, h, 14, new Color(0, 0, 0, 0), al(ACCENT_L, 120));
-		textTop(g, "Keep everything fresh", f(F_BOLD, 14.6f), Color.WHITE, x + 16, y + 12);
-		text(g, "Auto setup installs Fabric 26.2, Nova jar, Fabric API", f(F_MED, 11.2f), new Color(0xD9, 0xD5, 0xF6), x + 16, y + 45);
-		text(g, "and the 9 FPS mods into your profile (SHA-1 verified).", f(F_MED, 11.2f), new Color(0xD9, 0xD5, 0xF6), x + 16, y + 62);
-		text(g, "No manual downloads — just click Launch.", f(F_MED, 11.2f), new Color(0xD9, 0xD5, 0xF6), x + 16, y + 79);
-		drawActionButton(g, x + 16, y + h - 38, 174, 28, "modx:install", busy ? "Working…" : "Install / Update all", f(F_BOLD, 11.8f), true, busy ? null : this::updateMods);
+		Font nameF = f(F_BOLD, 14.6f);
+		textTop(g, "Kangetsu Lyrics", nameF, Color.WHITE, x + 16, y + 12);
+		// status pill
+		Font pf = f(F_BOLD, 10.2f);
+		String pl = installed ? "Installed" : (pending ? "Selected" : "Optional");
+		Color pc = installed ? SUCCESS : (pending ? WARN : ACCENT_L);
+		double pw = tw(g, pl, pf) + 20;
+		rrBox(g, x + w - 14 - pw, y + 11, pw, 20, 10, al(pc, 34), al(pc, 125));
+		textCenter(g, pl, pf, pc, x + w - 14 - pw / 2.0, y + 24.8);
+		Font descF = f(F_MED, 11.2f);
+		List<String> lines = wrap(g, "Optional Spotify lyrics mod (third-party, ARR). Official CurseForge download, SHA-1 verified — not bundled with Nova.", descF, w - 32);
+		double ly = y + 42;
+		for (int i = 0; i < Math.min(3, lines.size()); i++) {
+			text(g, lines.get(i), descF, new Color(0xD9, 0xD5, 0xF6), x + 16, ly + i * 16.2);
+		}
+		double fy = y + h - 20;
+		g.setColor(al(installed ? SUCCESS : (pending ? WARN : MUTED), 215));
+		g.fill(new Ellipse2D.Double(x + 16, fy - 5, 6, 6));
+		String foot = installed ? kangetsuFile : (pending ? "Selected — download pending" : "Not selected");
+		textTop(g, trimToWidth(g, foot, f(F_SEMI, 10.1f), w - 150), f(F_SEMI, 10.1f), al(MUTED_2, 230), x + 28, fy - 8.5);
+		Runnable action = busy ? null : () -> {
+			if (installed || pending) {
+				LauncherSetup.setKangetsuLyrics(false);
+				prefs.setProperty("kangetsuLyrics", "false");
+				if (installed) {
+					updateMods();
+				} else {
+					statusKind = "idle";
+					status = "Kangetsu Lyrics disabled.";
+					detail = "";
+					canvas.repaint();
+				}
+			} else {
+				LauncherSetup.setKangetsuLyrics(true);
+				prefs.setProperty("kangetsuLyrics", "true");
+				updateMods();
+			}
+		};
+		String btn = busy ? "Working…" : (installed ? "Remove" : (pending ? "Cancel" : "Install"));
+		drawActionButton(g, x + w - 112, y + h - 38, 96, 28, "modx:kangetsu:btn", btn,
+			f(F_BOLD, 11.4f), !installed && !pending, action);
 	}
 
 	private void drawActionButton(Graphics2D g, double x, double y, double w, double h, String key, String label, Font fnt, boolean primary, Runnable action) {
@@ -1476,9 +1516,11 @@ public final class NovaLauncher extends JFrame {
 		reloadMods();
 		statusKind = "ok";
 		int perfMods = res == null ? 0 : res.mods();
+		boolean kangetsu = LauncherSetup.loadChoices().kangetsuLyrics();
+		String extra = kangetsu ? " + Kangetsu Lyrics" : "";
 		status = perfMods > 0
-			? "Ready — Fabric 26.2, Nova, Fabric API and " + perfMods + " performance mods installed."
-			: "Ready — Fabric 26.2, Nova and Fabric API installed (Vanilla mode, no performance mods).";
+			? "Ready — Fabric 26.2, Nova, Fabric API" + extra + " and " + perfMods + " performance mods installed."
+			: "Ready — Fabric 26.2, Nova, Fabric API" + extra + " installed (Vanilla mode, no performance mods).";
 		canvas.repaint();
 		if (officialAfter) {
 			openOfficialAfterInstall();

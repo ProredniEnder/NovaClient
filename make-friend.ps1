@@ -3,7 +3,9 @@
 #   dist\NovaClient-Friend.zip (same folder zipped for sending)
 # Contains NovaLauncher.jar, the built Nova Client mod jar, a trimmed Java 25 runtime
 # and "Start Nova.bat". On first start the launcher auto-installs Fabric 26.2,
-# Fabric API and the 9 curated performance mods (no Java/Gradle/Fabric installer needed).
+# Fabric API, the 9 curated performance mods and (if selected) the optional Kangetsu
+# Lyrics Spotify mod from its official CurseForge page (never bundled here).
+# No Java/Gradle/Fabric installer needed.
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $distRoot = Join-Path $root "dist"
@@ -73,11 +75,16 @@ How to start:
      performance mods and no FPS Boost)
    - GAME INTERFACE: choose Nova or Vanilla separately for each screen:
      Main Menu, Multiplayer and Singleplayer
+   - OPTIONAL MOD: Kangetsu Lyrics (third-party Spotify lyrics mod, default OFF).
+     Turn it ON if you want it. Nova does not bundle or reupload it; when ON,
+     the launcher downloads the official file from its CurseForge page and
+     verifies its SHA-1 hash.
 3. Click "Install & Continue". Setup automatically installs:
    - Fabric Loader for Minecraft 26.2 (profile fabric-loader-26.2)
    - Nova Client mod + Fabric API
    - in Optimized mode: Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling,
      MoreCulling, Cloth Config, Krypton, BadOptimizations + FPS Boost preset
+   - if selected: Kangetsu Lyrics from the official CurseForge page (SHA-1 verified)
    - saves the chosen UI settings to config/nova/ui_choices.json
 4. The launcher opens. Click "Launch" - it opens the official Minecraft Launcher and
    presses PLAY automatically. If a login screen appears, sign in once with your
@@ -86,7 +93,8 @@ How to start:
 
 Nothing needs to be installed manually - a Java runtime (runtime\) is bundled in this
 folder, so it also works on a computer without Java, Gradle or the Fabric installer.
-You can change your choices at any time in the launcher: Settings -> Run Setup Wizard.
+You can change your choices at any time in the launcher: Settings -> Run Setup Wizard,
+or toggle Kangetsu Lyrics directly in the Mods tab (Install / Remove).
 
 To share it online, simply share the NovaClient-Friend.zip file.
 "@

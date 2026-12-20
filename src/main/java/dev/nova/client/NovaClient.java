@@ -3,7 +3,6 @@ package dev.nova.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import dev.nova.client.audio.NovaSounds;
-import dev.nova.client.audio.SpotifyService;
 import dev.nova.client.config.ConfigManager;
 import dev.nova.client.hud.HudManager;
 import dev.nova.client.mods.ModInstaller;
@@ -71,7 +70,6 @@ public final class NovaClient implements ClientModInitializer {
 		NovaSounds.init();
 		HudManager.init();
 		ConfigManager.init();
-		SpotifyService.init();
 		ModInstaller.init();
 
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
@@ -79,10 +77,7 @@ public final class NovaClient implements ClientModInitializer {
 		hudEditorKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.nova.hud_editor", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, category));
 
 		ClientTickEvents.END_CLIENT_TICK.register(NovaClient::onEndTick);
-		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
-			ConfigManager.saveNow();
-			SpotifyService.shutdown();
-		});
+		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> ConfigManager.saveNow());
 		registerCommands();
 
 		ready = true;
