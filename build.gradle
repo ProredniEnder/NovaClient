@@ -290,6 +290,9 @@ tasks.matching { it.name == 'runClient' }.configureEach {
 	if (project.hasProperty('novaMenus')) {
 		systemProperty 'nova.selftest.menus', 'true'
 	}
+	if (project.hasProperty('novaStudio')) {
+		systemProperty 'nova.selftest.studio', 'true'
+	}
 	if (project.hasProperty('novaMpTest')) {
 		systemProperty 'nova.mptest', 'true'
 	}

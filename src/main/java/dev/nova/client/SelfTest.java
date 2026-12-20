@@ -92,6 +92,7 @@ public final class SelfTest {
 	private static ModInstaller.SearchResult modrinthTestResult;
 	private static boolean allowPauseShot = false;
 	private static boolean allowMenuShot = false;
+	private static int lyricsShotWait = 0;
 
 	private SelfTest() {
 	}
@@ -207,6 +208,10 @@ public final class SelfTest {
 			}
 		} catch (Throwable ignored) {
 		}
+		if (Boolean.getBoolean("nova.selftest.studio")) {
+			tickStudioOnly(mc);
+			return;
+		}
 		if (Boolean.getBoolean("nova.selftest.menus")) {
 			tickMenusOnly(mc);
 			return;
@@ -214,9 +219,9 @@ public final class SelfTest {
 		if (phase == -3) {
 			if (mc.player != null && mc.level != null && mc.gui != null && mc.gui.screen() == null) {
 				if (System.getProperty("nova.selftest.quick") != null) {
-					phase = 134;
+					phase = 133;
 					wait = 6;
-					NovaClient.LOGGER.info("[Nova] SelfTest: world loaded (quick mode: jumping to menu/finder phases)");
+					NovaClient.LOGGER.info("[Nova] SelfTest: world loaded (quick mode: jumping to lyrics/menu/finder phases)");
 				} else {
 					phase = 100;
 					wait = 30;
@@ -624,6 +629,15 @@ public final class SelfTest {
 				return;
 			}
 		}
+		if (lyricsShotWait > 0) {
+			lyricsShotWait--;
+			if (lyricsShotWait == 0) {
+				NovaClient.LOGGER.info("[Nova] SelfTest: world lyrics {}", dev.nova.client.ui.SpotifyLyricsOverlay.debugSummary(mc));
+				shot(mc, "world_lyrics");
+				next(22);
+			}
+			return;
+		}
 		if (wait > 0) {
 			wait--;
 			return;
@@ -1025,9 +1039,13 @@ public final class SelfTest {
 					pauseMod.setEnabled(false);
 				}
 				System.clearProperty("nova.test.loaderVersion");
-				next(10);
+				// Rainbow world lyrics test: words spawn ~8 blocks ahead of the player and float upward
+				dev.nova.client.ui.SpotifyLyricsOverlay.debugSpawn(mc, "Nova", "rainbow", "lyrics", "float", "up", "in", "the", "world");
+				lyricsShotWait = 20;
+				next(0);
 			}
 			case 135 -> {
+				dev.nova.client.ui.SpotifyLyricsOverlay.clear();
 				// New Base Finding point finders: test structure deep underground in chunk (4,0)
 				FinderStore.clearCurrent(null);
 				cmd(mc, "fill 65 40 1 79 40 15 minecraft:oak_planks");
@@ -1166,6 +1184,93 @@ public final class SelfTest {
 				}
 				cmd(mc, "clear @s");
 				cmd(mc, "fill 134 200 134 174 200 174 minecraft:air");
+				NovaClient.LOGGER.info("[Nova] SelfTest finished");
+				phase = -2;
+			}
+			default -> next(0);
+		}
+	}
+
+	/** Lyrics Studio test (-PnovaStudio): render every page, toggle a setting and capture screenshots. */
+	private static dev.nova.client.ui.LyricsStudioScreen studioScreen = null;
+
+	private static void tickStudioOnly(Minecraft mc) {
+		if (phase < 0) {
+			if (mc.gui == null || mc.player != null) {
+				return;
+			}
+			if (!(mc.gui.screen() instanceof TitleScreen) && !(mc.gui.screen() instanceof dev.nova.client.ui.NovaHomeScreen)) {
+				return;
+			}
+			if (--settle > 0) {
+				return;
+			}
+			phase = 0;
+			wait = 0;
+			return;
+		}
+		if (wait > 0) {
+			wait--;
+			return;
+		}
+		if (shotsDone < shotsRequested) {
+			if (++guard < 120) {
+				return;
+			}
+		}
+		guard = 0;
+		phase++;
+		switch (phase) {
+			case 1 -> {
+				studioScreen = new dev.nova.client.ui.LyricsStudioScreen();
+				mc.gui.setScreen(studioScreen);
+				next(28);
+			}
+			case 2 -> {
+				NovaClient.LOGGER.info("[Nova] SelfTest: studio screen={} page={}", mc.gui.screen() != null ? mc.gui.screen().getClass().getSimpleName() : "null", studioScreen != null);
+				shot(mc, "studio_home");
+				next(WAIT + 6);
+			}
+			case 3 -> {
+				if (studioScreen != null) studioScreen.selftestSelectPage(dev.nova.client.ui.LyricsStudioScreen.Page.EFFECTS);
+				next(18);
+			}
+			case 4 -> {
+				shot(mc, "studio_colors");
+				next(WAIT + 6);
+			}
+			case 5 -> {
+				if (studioScreen != null) studioScreen.selftestSelectPage(dev.nova.client.ui.LyricsStudioScreen.Page.PLACEMENT);
+				next(18);
+			}
+			case 6 -> {
+				shot(mc, "studio_placement");
+				next(WAIT + 6);
+			}
+			case 7 -> {
+				if (studioScreen != null) studioScreen.selftestSelectPage(dev.nova.client.ui.LyricsStudioScreen.Page.SPOTIFY);
+				next(18);
+			}
+			case 8 -> {
+				shot(mc, "studio_spotify");
+				next(WAIT + 6);
+			}
+			case 9 -> {
+				if (studioScreen != null) studioScreen.selftestSelectPage(dev.nova.client.ui.LyricsStudioScreen.Page.HOME);
+				next(18);
+			}
+			case 10 -> {
+				boolean before = dev.nova.client.config.ConfigManager.spotifyFlyingLyrics;
+				if (studioScreen != null) studioScreen.selftestClickLocal(300, 260);
+				boolean after = dev.nova.client.config.ConfigManager.spotifyFlyingLyrics;
+				NovaClient.LOGGER.info("[Nova] SelfTest: studio toggle click lyricsOnBefore={} lyricsOnAfter={}", before, after);
+				if (after != before) {
+					dev.nova.client.config.ConfigManager.spotifyFlyingLyrics = before;
+					dev.nova.client.config.ConfigManager.markDirty();
+				}
+				next(8);
+			}
+			case 11 -> {
 				NovaClient.LOGGER.info("[Nova] SelfTest finished");
 				phase = -2;
 			}

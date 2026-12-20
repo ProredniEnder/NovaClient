@@ -115,6 +115,7 @@ public final class SpotifyService {
 	private static volatile String error = null;
 	private static volatile boolean artReady = false;
 	private static volatile int artVersion = 0;
+	private static volatile int albumColor = 0x9B7DFF;
 
 	private SpotifyService() {
 	}
@@ -227,6 +228,20 @@ public final class SpotifyService {
 
 	public static int artVersion() {
 		return artVersion;
+	}
+
+	/** Dominant accent colour of the current album art (0xRRGGBB), used by the Album colour lyric mode. */
+	public static int albumColor() {
+		return albumColor;
+	}
+
+	/** Clears cached lyrics and re-requests them for the current track ("Wrong lyrics?" button). */
+	public static void reloadLyrics() {
+		clearLyrics();
+		requestRefresh();
+		if (ConfigManager.spotifyFlyingLyrics) {
+			ensureLyrics();
+		}
 	}
 
 	/** Estimated playback position right now (interpolated between polls while playing). */
@@ -391,6 +406,7 @@ public final class SpotifyService {
 			lastTrackKey = key;
 			artReady = false;
 			artVersion++;
+			albumColor = 0x9B7DFF;
 			clearLyrics();
 			if (!newTitle.isBlank() || !newArtist.isBlank()) {
 				requestArt(newTitle, newArtist);
@@ -872,6 +888,7 @@ public final class SpotifyService {
 							NovaClient.LOGGER.info("[Nova] Spotify art: cover image could not be decoded ({} bytes)", bytes.length);
 							return;
 						}
+						albumColor = dominantColor(bi);
 						BufferedImage rounded = roundedArt(bi);
 						ByteArrayOutputStream bos = new ByteArrayOutputStream();
 						ImageIO.write(rounded, "png", bos);
@@ -912,6 +929,45 @@ public final class SpotifyService {
 				NovaClient.LOGGER.warn("[Nova] Spotify art fetch failed: {}", t.toString());
 			}
 		});
+	}
+
+	/** Picks a vibrant, not-too-dark average colour from the album art for the Album colour lyric mode. */
+	private static int dominantColor(BufferedImage img) {
+		try {
+			long sr = 0, sg = 0, sb = 0, wsum = 0;
+			int w = img.getWidth(), h = img.getHeight();
+			int step = Math.max(2, Math.min(w, h) / 40);
+			for (int y = 0; y < h; y += step) {
+				for (int x = 0; x < w; x += step) {
+					int rgb = img.getRGB(x, y);
+					int r = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF;
+					int mx = Math.max(r, Math.max(g, b));
+					int mn = Math.min(r, Math.min(g, b));
+					int sat = mx - mn;
+					int lum = (r * 30 + g * 59 + b * 11) / 100;
+					if (lum < 30 || lum > 245) {
+						continue;
+					}
+					long wgt = 12 + sat * 2;
+					sr += (long) r * wgt; sg += (long) g * wgt; sb += (long) b * wgt; wsum += wgt;
+				}
+			}
+			if (wsum < 100) {
+				return 0x9B7DFF;
+			}
+			int r = (int) (sr / wsum), g = (int) (sg / wsum), b = (int) (sb / wsum);
+			// lift very dark results a bit so the lyric text stays readable
+			int mx = Math.max(r, Math.max(g, b));
+			if (mx < 120) {
+				float k = 120f / Math.max(1, mx);
+				r = Math.min(255, Math.round(r * k));
+				g = Math.min(255, Math.round(g * k));
+				b = Math.min(255, Math.round(b * k));
+			}
+			return ((r & 0xFF) << 16) | ((g & 0xFF) << 8) | (b & 0xFF);
+		} catch (Throwable ignored) {
+			return 0x9B7DFF;
+		}
 	}
 
 	/** Rounds the cover corners with anti-aliasing and returns an ARGB image with transparent corners. */

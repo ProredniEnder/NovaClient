@@ -1355,7 +1355,7 @@ public final class ClickGuiScreen extends Screen {
 					ConfigManager.menuBlur = !ConfigManager.menuBlur;
 					ConfigManager.markDirty();
 				}, mx, my, "blur");
-			drawToggleRow(g, th, rowX, y + 47, rowW, "Spotify Flying Lyrics", "Show synced lyric words flying through the air while Spotify plays.",
+			drawToggleRow(g, th, rowX, y + 47, rowW, "Spotify Flying Lyrics", "Spawn rainbow lyric words 8 blocks ahead in the world that float upward while Spotify plays.",
 				ConfigManager.spotifyFlyingLyrics, () -> {
 					ConfigManager.spotifyFlyingLyrics = !ConfigManager.spotifyFlyingLyrics;
 					ConfigManager.markDirty();

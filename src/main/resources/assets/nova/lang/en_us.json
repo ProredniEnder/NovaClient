@@ -1,5 +1,6 @@
 {
 	"key.category.nova.main": "Nova Client",
 	"key.nova.clickgui": "Open ClickGUI",
-	"key.nova.hud_editor": "Open HUD Editor"
+	"key.nova.hud_editor": "Open HUD Editor",
+	"key.nova.lyrics_studio": "Open Lyrics Studio"
 }
