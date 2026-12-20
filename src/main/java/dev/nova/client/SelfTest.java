@@ -89,6 +89,7 @@ public final class SelfTest {
 	private static double origX, origY, origZ;
 	private static float origYaw, origPitch;
 	private static ModInstaller.SearchResult modrinthTestResult;
+	private static ModInstaller.SearchResult shaderTestResult;
 	private static boolean allowPauseShot = false;
 	private static boolean allowMenuShot = false;
 
@@ -958,18 +959,25 @@ public final class SelfTest {
 				if (seInst) {
 					ModInstaller.removeProject("PtjYWJkn", "sodium-extra");
 				}
-				// 2) Iris Shaders -> Sodium 0.9.4 breaks iris <=1.11.4, must be rejected cleanly
-				modrinthTestResult = new ModInstaller.SearchResult("YL57xq9U", "iris", "Iris Shaders", "selftest", "", 0L, "");
-				ModInstaller.installProject(modrinthTestResult);
+				// 2) Shaderpack install -> auto-installs Iris Shaders + compatible Sodium 0.9.2, then shader zip
+				shaderTestResult = new ModInstaller.SearchResult("HVnmMxH1", "complementary-reimagined", "Complementary Shaders - Reimagined", "selftest", "", 0L, "");
+				ModInstaller.installShader(shaderTestResult);
 				next(10);
 			}
 			case 128 -> {
-				next(160);
+				next(220);
 			}
 			case 129 -> {
-				boolean irisInst = ModInstaller.isProjectInstalled(modrinthTestResult);
+				boolean irisInst = ModInstaller.isProjectInstalled(new ModInstaller.SearchResult("YL57xq9U", "iris", "Iris Shaders", "selftest", "", 0L, ""));
 				String irisErr = ModInstaller.getProjectError("YL57xq9U");
-				NovaClient.LOGGER.info("[Nova] SelfTest: Modrinth iris installed={} error={}", irisInst, irisErr);
+				String sodiumVer = ModInstaller.installedVersion("sodium");
+				boolean shaderInst = ModInstaller.isShaderInstalled(shaderTestResult);
+				String shaderErr = ModInstaller.getShaderError(shaderTestResult.projectId());
+				NovaClient.LOGGER.info("[Nova] SelfTest: Modrinth shaderpack installed={} error={} iris={} irisErr={} sodium={}",
+					shaderInst, shaderErr, irisInst, irisErr, sodiumVer);
+				if (shaderInst) {
+					ModInstaller.removeShader(shaderTestResult.projectId(), shaderTestResult.slug());
+				}
 				if (irisInst) {
 					ModInstaller.removeProject("YL57xq9U", "iris");
 				}

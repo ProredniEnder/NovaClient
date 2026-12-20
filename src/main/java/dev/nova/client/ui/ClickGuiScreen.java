@@ -59,7 +59,7 @@ public final class ClickGuiScreen extends Screen {
 		THEMES("Themes", "", "Pick a colour palette for the whole client."),
 		CONFIGS("Configs", "", "Save, load and organise profiles."),
 		KEYBINDS("Keybinds", "", "Rebind module toggles."),
-		MODS("Mods", "", "Install curated FPS mods or browse and install any Fabric 26.2 mod from Modrinth."),
+		MODS("Mods", "", "Curated FPS mods, or browse mods & shaders on Modrinth."),
 		VISUALS("Visuals", "", "Skyboxes for day & night, custom home and loading screen.");
 
 		public final String title;
@@ -135,6 +135,7 @@ public final class ClickGuiScreen extends Screen {
 	private boolean profileFocused = false;
 	private boolean modSearchFocused = false;
 	private boolean modTab = false;
+	private boolean modrinthShaders = false;
 	private int modSearchX, modSearchY, modSearchW;
 	private boolean enabledOnly = false;
 	private boolean gridView = false;
@@ -720,7 +721,8 @@ public final class ClickGuiScreen extends Screen {
 			drawEditBox(g, profileBox, profileBoxX, profileBoxY, profileBoxW, th, "New profile name...", profileFocused);
 		}
 		if (page == Page.MODS && modTab && modSearchBox != null) {
-			drawEditBox(g, modSearchBox, modSearchX + 21, modSearchY + 5, Math.max(10, modSearchW - 27), th, "Search Modrinth mods...", modSearchFocused);
+			drawEditBox(g, modSearchBox, modSearchX + 21, modSearchY + 5, Math.max(10, modSearchW - 27), th,
+				modrinthShaders ? "Search Modrinth shaders..." : "Search Modrinth mods...", modSearchFocused);
 		}
 	}
 
@@ -1973,9 +1975,9 @@ public final class ClickGuiScreen extends Screen {
 			modTab = true;
 			scroll = 0f;
 			scrollTarget = 0f;
-			ModInstaller.BrowseState bs = ModInstaller.browse();
+			ModInstaller.BrowseState bs = modrinthShaders ? ModInstaller.shaderBrowse() : ModInstaller.browse();
 			if (bs.results.isEmpty() && !bs.loading) {
-				ModInstaller.searchModrinth(modSearchBox != null ? modSearchBox.getValue() : "", false);
+				runModrinthSearch(modSearchBox != null ? modSearchBox.getValue() : "", false);
 			}
 		});
 		if (modSearchBox != null) {
@@ -2010,7 +2012,7 @@ public final class ClickGuiScreen extends Screen {
 			Render2D.roundedBox(g, rx, by, rw, bh, 5, Render2D.mix(th.track, Render2D.lighten(th.track, 0.12f), rhv),
 				Render2D.mix(Render2D.withAlpha(0xFFFFFFFF, 0x2C), th.accent, rhv));
 			Render2D.textCentered(g, font, refreshLabel, rx + rw / 2, by + (bh - 8) / 2, th.text);
-			String info = "Saved to " + ModInstaller.modsDir() + "  •  restart Minecraft after changes.";
+			String info = "Mods: " + ModInstaller.modsDir() + "  •  Shader packs: Modrinth tab -> Shaders (auto Iris).";
 			Render2D.text(g, font, Render2D.trim(font, info, w), x, row2Y + 3, Render2D.multiplyAlpha(th.muted, 0.8f));
 
 			int cardW = w - 7;
@@ -2038,7 +2040,7 @@ public final class ClickGuiScreen extends Screen {
 		}
 
 		// ---- Modrinth browser tab
-		String topLabel = "Top Mods";
+		String topLabel = modrinthShaders ? "Top Shaders" : "Top Mods";
 		int tw = Math.max(58, Render2D.width(topLabel) + 16);
 		int tx = x + w - tw;
 		float thv = hoverAnim("mods:top", inRect(mx, my, tx, tabY, tw, 17));
@@ -2049,7 +2051,31 @@ public final class ClickGuiScreen extends Screen {
 			if (modSearchBox != null) {
 				modSearchBox.setValue("");
 			}
-			ModInstaller.searchModrinth("", false);
+			runModrinthSearch("", false);
+			scroll = 0f;
+			scrollTarget = 0f;
+		});
+
+		String kindLabel = modrinthShaders ? "Mods" : "Shaders";
+		int kw = Math.max(52, Render2D.width(kindLabel) + 16);
+		int kx = tx - kw - 5;
+		boolean kindHov = inRect(mx, my, kx, tabY, kw, 17);
+		float khv = hoverAnim("mods:kind", kindHov);
+		int kindFill = modrinthShaders
+			? Render2D.mix(th.accentSoft, Render2D.lighten(th.accentSoft, 0.08f), khv)
+			: Render2D.mix(th.track, Render2D.lighten(th.track, 0.12f), khv);
+		int kindBorder = modrinthShaders
+			? Render2D.withAlpha(th.accent, 0xBB)
+			: Render2D.mix(Render2D.withAlpha(0xFFFFFFFF, 0x2C), th.accent, khv);
+		Render2D.roundedBox(g, kx, tabY, kw, 17, 5, kindFill, kindBorder);
+		Render2D.textCentered(g, font, kindLabel, kx + kw / 2, tabY + 4, modrinthShaders ? Render2D.mix(th.accent, th.text, 0.2f) : th.text);
+		hit(kx, tabY, kw, 17, () -> {
+			modrinthShaders = !modrinthShaders;
+			if (modSearchBox != null) {
+				modSearchBox.setValue("");
+				modSearchBox.setHint(Component.literal(modrinthShaders ? "Search Modrinth shaders..." : "Search Modrinth mods..."));
+			}
+			runModrinthSearch("", false);
 			scroll = 0f;
 			scrollTarget = 0f;
 		});
@@ -2077,12 +2103,12 @@ public final class ClickGuiScreen extends Screen {
 		Render2D.roundedBox(g, sbx, row2Y, searchBtnW, 18, 5, Render2D.mix(th.accent, Render2D.lighten(th.accent, 0.14f), shv), Render2D.lighten(th.accent, 0.2f));
 		Render2D.textCentered(g, font, "Search", sbx + searchBtnW / 2, row2Y + 5, 0xFFFFFFFF);
 		hit(sbx, row2Y, searchBtnW, 18, () -> {
-			ModInstaller.searchModrinth(modSearchBox != null ? modSearchBox.getValue() : "", false);
+			runModrinthSearch(modSearchBox != null ? modSearchBox.getValue() : "", false);
 			scroll = 0f;
 			scrollTarget = 0f;
 		});
 
-		ModInstaller.BrowseState bs = ModInstaller.browse();
+		ModInstaller.BrowseState bs = modrinthShaders ? ModInstaller.shaderBrowse() : ModInstaller.browse();
 		List<ModInstaller.SearchResult> results = bs.results;
 		int cardW = w - 7;
 		int cardH = 43;
@@ -2100,11 +2126,13 @@ public final class ClickGuiScreen extends Screen {
 			float rhv = hoverAnim("mods:retry", inRect(mx, my, rbx, listTop + 38, rw2, 17));
 			Render2D.roundedBox(g, rbx, listTop + 38, rw2, 17, 5, Render2D.mix(th.track, Render2D.lighten(th.track, 0.12f), rhv), Render2D.withAlpha(0xFFFFFFFF, 0x33));
 			Render2D.textCentered(g, font, retry, rbx + rw2 / 2, listTop + 42, th.text);
-			hit(rbx, listTop + 38, rw2, 17, () -> ModInstaller.searchModrinth(modSearchBox != null ? modSearchBox.getValue() : bs.query, false));
+			hit(rbx, listTop + 38, rw2, 17, () -> runModrinthSearch(modSearchBox != null ? modSearchBox.getValue() : bs.query, false));
 			return;
 		}
 		if (results.isEmpty() && !bs.loading) {
-			Render2D.textCentered(g, font, "Search Modrinth for Fabric " + ModInstaller.getMcVersion() + " mods above.", x + w / 2, listTop + 26, th.muted);
+			Render2D.textCentered(g, font, modrinthShaders
+				? "Search Modrinth for " + ModInstaller.getMcVersion() + " shader packs above."
+				: "Search Modrinth for Fabric " + ModInstaller.getMcVersion() + " mods above.", x + w / 2, listTop + 26, th.muted);
 			return;
 		}
 		g.enableScissor(BODY_X, listTop, BODY_X + BODY_W, listTop + listH);
@@ -2112,7 +2140,7 @@ public final class ClickGuiScreen extends Screen {
 			int y = listTop - Math.round(scroll);
 			for (ModInstaller.SearchResult r : results) {
 				if (y + cardH >= listTop - 2 && y <= listTop + listH + 2) {
-					drawModrinthCard(g, mx, my, th, r, x, y, cardW, cardH);
+					drawModrinthCard(g, mx, my, th, r, x, y, cardW, cardH, modrinthShaders);
 				}
 				y += cardH + 4;
 			}
@@ -2127,7 +2155,7 @@ public final class ClickGuiScreen extends Screen {
 				Render2D.textCentered(g, font, moreLabel, mx0 + mw / 2, y + 5, th.text);
 				if (!bs.loading) {
 					String q = bs.query;
-					listHit(mx0, y, mw, 21, 0, () -> ModInstaller.searchModrinth(q, true));
+					listHit(mx0, y, mw, 21, 0, () -> runModrinthSearch(q, true));
 				}
 			}
 		} finally {
@@ -2171,10 +2199,18 @@ public final class ClickGuiScreen extends Screen {
 		hit(x, y, w, h, action);
 	}
 
-	private void drawModrinthCard(GuiGraphicsExtractor g, int mx, int my, Theme th, ModInstaller.SearchResult r, int x, int y, int w, int h) {
-		boolean downloading = ModInstaller.isDownloadingProject(r.projectId());
-		boolean installed = ModInstaller.isProjectInstalled(r);
-		String err = ModInstaller.getProjectError(r.projectId());
+	private void runModrinthSearch(String query, boolean append) {
+		if (modrinthShaders) {
+			ModInstaller.searchShaders(query, append);
+		} else {
+			ModInstaller.searchModrinth(query, append);
+		}
+	}
+
+	private void drawModrinthCard(GuiGraphicsExtractor g, int mx, int my, Theme th, ModInstaller.SearchResult r, int x, int y, int w, int h, boolean shader) {
+		boolean downloading = shader ? ModInstaller.isShaderDownloading(r.projectId()) : ModInstaller.isDownloadingProject(r.projectId());
+		boolean installed = shader ? ModInstaller.isShaderInstalled(r) : ModInstaller.isProjectInstalled(r);
+		String err = shader ? ModInstaller.getShaderError(r.projectId()) : ModInstaller.getProjectError(r.projectId());
 		boolean hov = inRect(mx, my, x, y, w, h);
 		float hv = hoverAnim("mrcard:" + r.projectId(), hov);
 		int fill = Render2D.mix(Render2D.withAlpha(th.panelAlt, 0xDC), Render2D.lighten(th.panelAlt, 0.04f), hv);
@@ -2200,14 +2236,14 @@ public final class ClickGuiScreen extends Screen {
 			line2 = "Error: " + err;
 			line2Color = th.danger;
 		} else if (downloading) {
-			line2 = "Downloading from Modrinth + dependencies...";
+			line2 = shader ? "Installing shaderpack + Iris Shaders..." : "Downloading from Modrinth + dependencies...";
 			line2Color = Render2D.mix(th.accent, th.text, 0.25f);
 		} else {
 			line2 = r.description() == null ? "" : r.description();
 			line2Color = Render2D.multiplyAlpha(th.muted, 0.92f);
 		}
 		Render2D.text(g, font, Render2D.trim(font, line2, avail), tx, y + 17, line2Color);
-		String meta = (r.author() == null || r.author().isBlank() ? "" : "by " + r.author() + "  •  ") + formatDownloads(r.downloads()) + " downloads";
+		String meta = (shader ? "Shader pack  •  " : "") + (r.author() == null || r.author().isBlank() ? "" : "by " + r.author() + "  •  ") + formatDownloads(r.downloads()) + " downloads";
 		Render2D.textSmall(g, Render2D.trim(font, meta, avail), tx, y + 31, Render2D.multiplyAlpha(th.muted, 0.72f));
 
 		boolean hovBtn = inRect(mx, my, bx, by, bw, bh);
@@ -2219,15 +2255,30 @@ public final class ClickGuiScreen extends Screen {
 			int bg = Render2D.mix(Render2D.withAlpha(th.track, 0xAA), Render2D.mix(th.track, th.danger, 0.4f), bhv);
 			Render2D.roundedBox(g, bx, by, bw, bh, 4, bg, Render2D.mix(Render2D.withAlpha(0xFFFFFFFF, 0x2C), th.danger, bhv));
 			Render2D.textCentered(g, font, btnLabel, bx + bw / 2, by + 4, Render2D.mix(th.text, 0xFFFFFFFF, bhv));
-			listHit(bx, by, bw, bh, 0, () -> ModInstaller.removeProject(r.projectId(), r.slug()));
+			listHit(bx, by, bw, bh, 0, () -> {
+				if (shader) {
+					ModInstaller.removeShader(r.projectId(), r.slug());
+				} else {
+					ModInstaller.removeProject(r.projectId(), r.slug());
+				}
+			});
 		} else {
 			Render2D.roundedBox(g, bx, by, bw, bh, 4, Render2D.mix(th.accentSoft, th.accent, bhv),
 				Render2D.mix(Render2D.withAlpha(th.accent, 0x99), Render2D.lighten(th.accent, 0.2f), bhv));
 			Render2D.textCentered(g, font, btnLabel, bx + bw / 2, by + 4, Render2D.mix(Render2D.mix(th.accent, th.text, 0.3f), 0xFFFFFFFF, bhv));
-			listHit(bx, by, bw, bh, 0, () -> ModInstaller.installProject(r));
+			listHit(bx, by, bw, bh, 0, () -> {
+				if (shader) {
+					ModInstaller.installShader(r);
+				} else {
+					ModInstaller.installProject(r);
+				}
+			});
 		}
 		if (hovBtn && !downloading) {
-			setTooltip(installed ? "Delete the jar from the mods folder" : "Download from Modrinth (with required dependencies) into your mods folder");
+			setTooltip(installed
+				? (shader ? "Delete the shaderpack zip from the shaderpacks folder" : "Delete the jar from the mods folder")
+				: (shader ? "Download shaderpack into shaderpacks (installs Iris Shaders + compatible Sodium automatically)"
+					: "Download from Modrinth (with required dependencies) into your mods folder"));
 		}
 	}
 
@@ -2493,7 +2544,7 @@ public final class ClickGuiScreen extends Screen {
 				return true;
 			}
 			if (event.key() == GLFW.GLFW_KEY_ENTER || event.key() == GLFW.GLFW_KEY_KP_ENTER) {
-				ModInstaller.searchModrinth(modSearchBox.getValue(), false);
+				runModrinthSearch(modSearchBox.getValue(), false);
 				scroll = 0f;
 				scrollTarget = 0f;
 				return true;

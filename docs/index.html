@@ -164,7 +164,7 @@
               <ul class="check-list">
                 <li>Installed / Missing status read from <code>fabric.mod.json</code></li>
                 <li>Optional <strong>Kangetsu Lyrics</strong> (Spotify) with one-click Install / Remove</li>
-                <li>One <strong>Install / Update all</strong> button and quick mods folder access</li>
+                <li>In-game <strong>Modrinth browser</strong> for mods and <strong>shader packs</strong> (auto-installs Iris Shaders)</li>
               </ul>
             </div>
             <div class="bento-shot">
@@ -468,7 +468,11 @@
           </details>
           <details>
             <summary>Do I need to install Java, Fabric or the Fabric API manually?</summary>
-            <p>No. The bundled package includes a Java 25 runtime for Nova Launcher, and the Setup Wizard creates the <code>fabric-loader-26.2</code> profile and installs Nova Client, Fabric API and the optional performance mods automatically.</p>
+            <p>No. The bundled package includes a Java 25 runtime for Nova Launcher, and the Setup Wizard creates the <code>fabric-loader-26.2</code> profile and installs Nova Client, Fabric API and the optional performance mods automatically. Extra mods and shader packs can be installed in-game from the Modrinth browser.</p>
+          </details>
+          <details>
+            <summary>Can I install shaders and use 100+ chunk render distance?</summary>
+            <p>Yes. In ClickGUI → <strong>Mods</strong> → <strong>Modrinth</strong> use the <strong>Shaders</strong> toggle to browse shader packs for 26.2: installing one saves the zip to <code>shaderpacks/</code> and automatically installs Iris Shaders with its compatible Sodium 0.9.2 dependency. For 100+ chunk render distance, install <strong>Render 512</strong> (search <em>uncap render distance</em> in the Modrinth tab): it raises the vanilla/Sodium render-distance limit from 32 to 512 chunks; pick a value such as 100 in Video Settings. Very high render distances need a lot of RAM/CPU, and on multiplayer servers the server's view distance still caps sent chunks.</p>
           </details>
           <details>
             <summary>How does the optional Kangetsu Lyrics mod work?</summary>

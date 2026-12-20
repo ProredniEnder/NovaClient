@@ -5,7 +5,7 @@
 		{
 			"slug": "sodium",
 			"name": "Sodium",
-			"version": "mc26.2-0.9.4-fabric",
+			"version": "mc26.2-0.9.2-fabric",
 			"description": "Modern rendering engine — huge FPS boost."
 		},
 		{
@@ -36,7 +36,7 @@
 		{
 			"slug": "moreculling",
 			"name": "MoreCulling",
-			"version": "1.8.4",
+			"version": "1.8.2",
 			"description": "Extra block culling (leaves, glass, snow...). Requires Cloth Config.",
 			"requires": ["cloth-config"]
 		},

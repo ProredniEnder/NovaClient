@@ -93,9 +93,15 @@ public final class ModInstaller {
 
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 	private static final BrowseState BROWSE = new BrowseState();
+	private static final BrowseState SHADER_BROWSE = new BrowseState();
 	/** Modrinth project id (and slug) -> Fabric mod id, so the browser knows what is installed. */
 	private static final Map<String, String> PROJECT_MOD = new ConcurrentHashMap<>();
+	/** Modrinth shader project id (and slug) -> installed .zip filename in shaderpacks/. */
+	private static final Map<String, String> PROJECT_SHADER = new ConcurrentHashMap<>();
+	private static final String IRIS_PROJECT_ID = "YL57xq9U";
+	private static final String IRIS_SLUG = "iris";
 	private static int searchToken = 0;
+	private static int shaderSearchToken = 0;
 
 	private static final String USER_AGENT = "NovaClient/0.1.0-alpha (Minecraft 26.2 Fabric mod manager)";
 	private static final List<CuratedMod> CURATED = new ArrayList<>();
@@ -123,6 +129,7 @@ public final class ModInstaller {
 	public static void init() {
 		ensureLoaded();
 		loadProjectMap();
+		loadShaderMap();
 		for (CuratedMod m : CURATED) {
 			PROJECT_MOD.putIfAbsent(normKey(m.slug()), m.id());
 		}
@@ -193,6 +200,10 @@ public final class ModInstaller {
 
 	public static Path modsDir() {
 		return Minecraft.getInstance().gameDirectory.toPath().resolve("mods");
+	}
+
+	public static Path shaderpacksDir() {
+		return Minecraft.getInstance().gameDirectory.toPath().resolve("shaderpacks");
 	}
 
 	private static State state(String slug) {
@@ -467,7 +478,7 @@ public final class ModInstaller {
 		}
 		EXECUTOR.submit(() -> {
 			try {
-				SearchPage page = fetchSearch(q, offset, 12);
+				SearchPage page = fetchSearch(q, offset, 12, false);
 				synchronized (BROWSE) {
 					if (token != searchToken) {
 						return;
@@ -506,8 +517,10 @@ public final class ModInstaller {
 		});
 	}
 
-	private static SearchPage fetchSearch(String query, int offset, int limit) throws Exception {
-		String facets = "[[\"project_type:mod\"],[\"categories:" + loader + "\"],[\"versions:" + mcVersion + "\"],[\"client_side:required\",\"client_side:optional\"]]";
+	private static SearchPage fetchSearch(String query, int offset, int limit, boolean shader) throws Exception {
+		String facets = shader
+			? "[[\"project_type:shader\"],[\"versions:" + mcVersion + "\"]]"
+			: "[[\"project_type:mod\"],[\"categories:" + loader + "\"],[\"versions:" + mcVersion + "\"],[\"client_side:required\",\"client_side:optional\"]]";
 		String index = query.isEmpty() ? "downloads" : "relevance";
 		String url = "https://api.modrinth.com/v2/search?query=" + enc(query)
 			+ "&facets=" + enc(facets)
@@ -542,6 +555,268 @@ public final class ModInstaller {
 			}
 		}
 		return new SearchPage(out, total);
+	}
+
+	// ------------------------------------------------------------------ modrinth shaderpacks
+
+	public static BrowseState shaderBrowse() {
+		ensureLoaded();
+		return SHADER_BROWSE;
+	}
+
+	/** Searches Modrinth for shader packs compatible with the current Minecraft version. */
+	public static void searchShaders(String query, boolean append) {
+		ensureLoaded();
+		final String q = query == null ? "" : query.trim();
+		final int token;
+		final int offset;
+		synchronized (SHADER_BROWSE) {
+			token = ++shaderSearchToken;
+			offset = append ? SHADER_BROWSE.results.size() : 0;
+			SHADER_BROWSE.loading = true;
+			SHADER_BROWSE.error = null;
+			if (!append) {
+				SHADER_BROWSE.query = q;
+				SHADER_BROWSE.results = List.of();
+				SHADER_BROWSE.totalHits = 0;
+				SHADER_BROWSE.hasMore = false;
+			}
+		}
+		EXECUTOR.submit(() -> {
+			try {
+				SearchPage page = fetchSearch(q, offset, 12, true);
+				synchronized (SHADER_BROWSE) {
+					if (token != shaderSearchToken) {
+						return;
+					}
+					List<SearchResult> merged = new ArrayList<>();
+					if (append) {
+						merged.addAll(SHADER_BROWSE.results);
+					}
+					Set<String> seen = new HashSet<>();
+					for (SearchResult r : merged) {
+						seen.add(r.projectId());
+					}
+					for (SearchResult r : page.results()) {
+						if (seen.add(r.projectId())) {
+							merged.add(r);
+						}
+					}
+					SHADER_BROWSE.results = List.copyOf(merged);
+					SHADER_BROWSE.totalHits = page.totalHits();
+					SHADER_BROWSE.hasMore = !page.results().isEmpty() && merged.size() < page.totalHits();
+					SHADER_BROWSE.loading = false;
+					SHADER_BROWSE.query = q;
+					SHADER_BROWSE.updatedAt = System.currentTimeMillis();
+				}
+			} catch (Throwable t) {
+				synchronized (SHADER_BROWSE) {
+					if (token != shaderSearchToken) {
+						return;
+					}
+					SHADER_BROWSE.error = shortError(t);
+					SHADER_BROWSE.loading = false;
+					SHADER_BROWSE.updatedAt = System.currentTimeMillis();
+				}
+				NovaClient.LOGGER.warn("[Nova] Modrinth shader search failed: {}", t.toString());
+			}
+		});
+	}
+
+	public static boolean isShaderDownloading(String projectId) {
+		State st = STATES.get("mrsh:" + projectId);
+		return st != null && st.downloading;
+	}
+
+	public static String getShaderError(String projectId) {
+		State st = STATES.get("mrsh:" + projectId);
+		return st == null ? null : st.error;
+	}
+
+	public static boolean isShaderInstalled(SearchResult r) {
+		if (r == null) {
+			return false;
+		}
+		ensureLoaded();
+		String filename = r.projectId() == null ? null : PROJECT_SHADER.get(normKey(r.projectId()));
+		if (filename == null && r.slug() != null) {
+			filename = PROJECT_SHADER.get(normKey(r.slug()));
+		}
+		return filename != null && Files.isRegularFile(shaderpacksDir().resolve(filename));
+	}
+
+	/** Installs a Modrinth shaderpack into shaderpacks/ (and ensures Iris Shaders + compatible Sodium are installed). */
+	public static void installShader(SearchResult r) {
+		if (r == null || r.projectId() == null || r.projectId().isBlank()) {
+			return;
+		}
+		ensureLoaded();
+		State st = state("mrsh:" + r.projectId());
+		synchronized (st) {
+			if (st.downloading) {
+				return;
+			}
+			st.downloading = true;
+			st.error = null;
+		}
+		EXECUTOR.submit(() -> {
+			try {
+				Set<String> visited = new HashSet<>();
+				installProjectSync(IRIS_PROJECT_ID, "Iris Shaders", visited, 0);
+				String filename = installShaderFileSync(r.projectId(), r.slug(), r.title());
+				NotificationManager.toast("Shaders", r.title() + " installed (" + filename + ") — pick it in Video Settings > Shader Packs.", NotificationManager.Type.SUCCESS);
+			} catch (Throwable t) {
+				st.error = shortError(t);
+				NovaClient.LOGGER.warn("[Nova] Failed to install Modrinth shader {}: {}", r.projectId(), t.toString());
+				NotificationManager.warn("Shaders", "Failed to install " + r.title() + ": " + st.error);
+			} finally {
+				st.downloading = false;
+			}
+		});
+	}
+
+	public static void removeShader(String projectId, String slug) {
+		ensureLoaded();
+		String filename = projectId == null ? null : PROJECT_SHADER.get(normKey(projectId));
+		if (filename == null && slug != null) {
+			filename = PROJECT_SHADER.get(normKey(slug));
+		}
+		String lookup = projectId == null || projectId.isBlank() ? slug : projectId;
+		State st = state("mrsh:" + (lookup == null ? "" : lookup));
+		synchronized (st) {
+			if (st.downloading) {
+				return;
+			}
+		}
+		if (filename == null || !Files.isRegularFile(shaderpacksDir().resolve(filename))) {
+			NotificationManager.info("Shaders", "That shaderpack is not installed in shaderpacks.");
+			return;
+		}
+		try {
+			Files.deleteIfExists(shaderpacksDir().resolve(filename));
+			if (projectId != null) {
+				PROJECT_SHADER.remove(normKey(projectId));
+			}
+			if (slug != null) {
+				PROJECT_SHADER.remove(normKey(slug));
+			}
+			saveShaderMap();
+			NotificationManager.toast("Shaders", "Shaderpack removed from shaderpacks.", NotificationManager.Type.INFO);
+		} catch (Throwable t) {
+			NotificationManager.warn("Shaders", "Could not delete " + filename + " (file in use?)");
+		}
+	}
+
+	private static String installShaderFileSync(String projectId, String slug, String title) throws Exception {
+		String gv = enc("[\"" + mcVersion + "\"]");
+		JsonArray versions = null;
+		try {
+			versions = getJsonArray("https://api.modrinth.com/v2/project/" + enc(projectId) + "/version?game_versions=" + gv + "&loaders=" + enc("[\"iris\"]"));
+		} catch (Throwable ignored) {
+		}
+		if (versions == null || versions.isEmpty()) {
+			versions = getJsonArray("https://api.modrinth.com/v2/project/" + enc(projectId) + "/version?game_versions=" + gv);
+		}
+		if (versions == null || versions.isEmpty()) {
+			throw new IOException("No " + mcVersion + " shaderpack build on Modrinth for " + (title == null ? projectId : title));
+		}
+		List<JsonObject> ordered = new ArrayList<>();
+		for (String type : new String[]{"release", "beta", "alpha"}) {
+			for (JsonElement e : versions) {
+				if (e.isJsonObject()) {
+					JsonObject v = e.getAsJsonObject();
+					if (type.equals(str(v, "version_type", ""))) {
+						ordered.add(v);
+					}
+				}
+			}
+		}
+		if (ordered.isEmpty()) {
+			ordered.add(versions.get(0).getAsJsonObject());
+		}
+		Path dir = shaderpacksDir();
+		Files.createDirectories(dir);
+		String lastReason = null;
+		for (JsonObject version : ordered) {
+			String versionNumber = str(version, "version_number", "?");
+			Path tmp = null;
+			try {
+				JsonObject file = pickFile(version);
+				String filename = str(file, "filename", null);
+				String fileUrl = str(file, "url", null);
+				if (filename == null || fileUrl == null) {
+					lastReason = "Version " + versionNumber + " has no downloadable file";
+					continue;
+				}
+				if (!filename.toLowerCase(Locale.ROOT).endsWith(".zip")) {
+					filename = filename + ".zip";
+				}
+				String sha1 = null;
+				if (file.has("hashes") && file.get("hashes").isJsonObject()) {
+					JsonObject hashes = file.getAsJsonObject("hashes");
+					if (hashes.has("sha1")) {
+						sha1 = hashes.get("sha1").getAsString();
+					}
+				}
+				tmp = dir.resolve(filename + ".checking");
+				HttpRequest req = HttpRequest.newBuilder(URI.create(fileUrl))
+					.timeout(Duration.ofSeconds(180))
+					.header("User-Agent", USER_AGENT)
+					.GET()
+					.build();
+				HttpResponse<Path> resp = HTTP.send(req, HttpResponse.BodyHandlers.ofFile(tmp));
+				if (resp.statusCode() != 200) {
+					Files.deleteIfExists(tmp);
+					lastReason = "Download HTTP " + resp.statusCode();
+					continue;
+				}
+				if (sha1 != null) {
+					String actual = sha1(tmp);
+					if (!actual.equalsIgnoreCase(sha1)) {
+						Files.deleteIfExists(tmp);
+						lastReason = "SHA-1 mismatch for " + versionNumber;
+						continue;
+					}
+				}
+				boolean validZip;
+				try (ZipFile zip = new ZipFile(tmp.toFile())) {
+					validZip = zip.size() > 0;
+				}
+				if (!validZip) {
+					Files.deleteIfExists(tmp);
+					lastReason = "Downloaded shaderpack is not a valid zip";
+					continue;
+				}
+				String old = PROJECT_SHADER.get(normKey(projectId));
+				if (old == null && slug != null) {
+					old = PROJECT_SHADER.get(normKey(slug));
+				}
+				if (old != null && !old.equals(filename)) {
+					try {
+						Files.deleteIfExists(dir.resolve(old));
+					} catch (Throwable ignored) {
+					}
+				}
+				Files.move(tmp, dir.resolve(filename), StandardCopyOption.REPLACE_EXISTING);
+				tmp = null;
+				PROJECT_SHADER.put(normKey(projectId), filename);
+				if (slug != null && !slug.isBlank()) {
+					PROJECT_SHADER.put(normKey(slug), filename);
+				}
+				saveShaderMap();
+				NovaClient.LOGGER.info("[Nova] Installed Modrinth shaderpack {} ({}) -> {}", title, versionNumber, filename);
+				return filename;
+			} catch (Throwable t) {
+				if (tmp != null) {
+					try {
+						Files.deleteIfExists(tmp);
+					} catch (Throwable ignored) {
+					}
+				}
+				lastReason = shortError(t);
+			}
+		}
+		throw new IOException(lastReason != null ? lastReason : "No compatible shaderpack version found for " + (title == null ? projectId : title));
 	}
 
 	public static boolean isDownloadingProject(String projectId) {
@@ -649,8 +924,184 @@ public final class ModInstaller {
 		if (isInstalledProject(projectId, slug)) {
 			return;
 		}
+		if (IRIS_PROJECT_ID.equalsIgnoreCase(projectId) || IRIS_SLUG.equals(normKey(slug))) {
+			prepareIrisCompat(visited, depth);
+		}
 		Candidate candidate = resolveCandidate(projectId, title);
 		installCandidate(projectId, slug, title, candidate, visited, depth);
+	}
+
+	/**
+	 * Iris 1.11.x for MC 26.2 needs Sodium 0.9.2; newer Sodium builds declare Iris as broken.
+	 * Installs the exact pinned Sodium dependency before resolving Iris so the pair stays compatible.
+	 */
+	private static void prepareIrisCompat(Set<String> visited, int depth) throws Exception {
+		String gv = enc("[\"" + mcVersion + "\"]");
+		String ld = enc("[\"" + loader + "\"]");
+		JsonArray versions = getJsonArray("https://api.modrinth.com/v2/project/" + IRIS_PROJECT_ID + "/version?game_versions=" + gv + "&loaders=" + ld);
+		if (versions == null || versions.isEmpty()) {
+			return;
+		}
+		JsonObject picked = null;
+		for (String type : new String[]{"release", "beta", "alpha"}) {
+			for (JsonElement e : versions) {
+				if (!e.isJsonObject()) {
+					continue;
+				}
+				JsonObject v = e.getAsJsonObject();
+				if (type.equals(str(v, "version_type", ""))) {
+					picked = v;
+					break;
+				}
+			}
+			if (picked != null) {
+				break;
+			}
+		}
+		if (picked == null && versions.get(0).isJsonObject()) {
+			picked = versions.get(0).getAsJsonObject();
+		}
+		if (picked == null) {
+			return;
+		}
+		JsonArray deps = picked.get("dependencies") instanceof JsonArray a ? a : null;
+		if (deps == null) {
+			return;
+		}
+		for (JsonElement de : deps) {
+			if (!de.isJsonObject()) {
+				continue;
+			}
+			JsonObject d = de.getAsJsonObject();
+			if (!"required".equals(str(d, "dependency_type", ""))) {
+				continue;
+			}
+			String depVersion = str(d, "version_id", null);
+			if (depVersion != null && !depVersion.isBlank()) {
+				installExactDependency(depVersion, visited, depth + 1);
+			}
+		}
+	}
+
+	/** Downloads and installs one exact Modrinth version (used for pinned dependencies such as Sodium for Iris). */
+	private static void installExactDependency(String versionId, Set<String> visited, int depth) throws Exception {
+		if (depth > 4 || versionId == null || versionId.isBlank()) {
+			return;
+		}
+		if (!visited.add("ver:" + normKey(versionId))) {
+			return;
+		}
+		JsonObject v = getJsonObject("https://api.modrinth.com/v2/version/" + enc(versionId));
+		String projectId = str(v, "project_id", null);
+		String versionLabel = str(v, "version_number", "?");
+		String slug = null;
+		String title = versionLabel;
+		if (projectId != null) {
+			try {
+				JsonObject proj = getJsonObject("https://api.modrinth.com/v2/project/" + enc(projectId));
+				slug = str(proj, "slug", null);
+				title = str(proj, "title", title);
+			} catch (Throwable ignored) {
+			}
+		}
+		JsonObject file = pickFile(v);
+		String filename = str(file, "filename", null);
+		String fileUrl = str(file, "url", null);
+		if (filename == null || fileUrl == null) {
+			throw new IOException("Pinned dependency " + versionLabel + " has no downloadable file");
+		}
+		String sha1 = null;
+		if (file.has("hashes") && file.get("hashes").isJsonObject()) {
+			JsonObject hashes = file.getAsJsonObject("hashes");
+			if (hashes.has("sha1")) {
+				sha1 = hashes.get("sha1").getAsString();
+			}
+		}
+		Path dir = modsDir();
+		Files.createDirectories(dir);
+		Path tmp = dir.resolve(filename + ".exact");
+		boolean moved = false;
+		try {
+			HttpRequest req = HttpRequest.newBuilder(URI.create(fileUrl))
+				.timeout(Duration.ofSeconds(180))
+				.header("User-Agent", USER_AGENT)
+				.GET()
+				.build();
+			HttpResponse<Path> resp = HTTP.send(req, HttpResponse.BodyHandlers.ofFile(tmp));
+			if (resp.statusCode() != 200) {
+				throw new IOException("Download HTTP " + resp.statusCode() + " for " + title + " " + versionLabel);
+			}
+			if (sha1 != null) {
+				String actual = sha1(tmp);
+				if (!actual.equalsIgnoreCase(sha1)) {
+					throw new IOException("SHA-1 mismatch for " + title + " " + versionLabel);
+				}
+			}
+			JarInfo info = readJarInfo(tmp);
+			if (info == null || info.id() == null || info.id().isBlank()) {
+				throw new IOException("Downloaded dependency is not a Fabric mod jar");
+			}
+			refreshInstalled();
+			JarInfo current = INSTALLED_MODS.get(info.id());
+			if (current != null && info.version().equals(current.version())) {
+				return; // already installed at this exact version
+			}
+			String reason = validateBasic(info, versionLabel);
+			if (reason != null) {
+				throw new IOException(reason);
+			}
+			if (depth < 4 && v.has("dependencies") && v.get("dependencies").isJsonArray()) {
+				for (JsonElement de : v.getAsJsonArray("dependencies")) {
+					if (!de.isJsonObject()) {
+						continue;
+					}
+					JsonObject d = de.getAsJsonObject();
+					if (!"required".equals(str(d, "dependency_type", ""))) {
+						continue;
+					}
+					String depProject = str(d, "project_id", null);
+					String depVersion = str(d, "version_id", null);
+					if (depVersion != null && !depVersion.isBlank()) {
+						installExactDependency(depVersion, visited, depth + 1);
+					} else if (depProject != null) {
+						installProjectSync(depProject, null, visited, depth + 1);
+					}
+				}
+			}
+			refreshInstalled();
+			reason = validateBasic(info, versionLabel);
+			if (reason == null) {
+				reason = validateDepends(info);
+			}
+			if (reason != null) {
+				throw new IOException(reason);
+			}
+			String old = INSTALLED.get(info.id());
+			if (old != null && !old.equals(filename)) {
+				try {
+					Files.deleteIfExists(dir.resolve(old));
+				} catch (Throwable ignored) {
+				}
+			}
+			Files.move(tmp, dir.resolve(filename), StandardCopyOption.REPLACE_EXISTING);
+			moved = true;
+			refreshInstalled();
+			if (projectId != null) {
+				PROJECT_MOD.put(normKey(projectId), info.id());
+			}
+			if (slug != null && !slug.isBlank()) {
+				PROJECT_MOD.put(normKey(slug), info.id());
+			}
+			saveProjectMap();
+			NovaClient.LOGGER.info("[Nova] Installed pinned {} {} -> {}", title, versionLabel, filename);
+		} finally {
+			if (!moved) {
+				try {
+					Files.deleteIfExists(tmp);
+				} catch (Throwable ignored) {
+				}
+			}
+		}
 	}
 
 	/**
@@ -771,11 +1222,15 @@ public final class ModInstaller {
 						} catch (Throwable ignored) {
 						}
 					}
-					if (depProject != null) {
+					if (depProject != null || (depVersion != null && !depVersion.isBlank())) {
 						try {
-							installProjectSync(depProject, null, visited, depth + 1);
+							if (depVersion != null && !depVersion.isBlank()) {
+								installExactDependency(depVersion, visited, depth + 1);
+							} else {
+								installProjectSync(depProject, null, visited, depth + 1);
+							}
 						} catch (Throwable t) {
-							throw new IOException("Dependency " + depProject + " failed: " + shortError(t));
+							throw new IOException("Dependency " + (depProject != null ? depProject : depVersion) + " failed: " + shortError(t));
 						}
 					}
 				}
@@ -1306,6 +1761,46 @@ public final class ModInstaller {
 
 	private static Path projectMapFile() {
 		return Minecraft.getInstance().gameDirectory.toPath().resolve("config").resolve("nova").resolve("modrinth_projects.json");
+	}
+
+	private static Path shaderMapFile() {
+		return Minecraft.getInstance().gameDirectory.toPath().resolve("config").resolve("nova").resolve("modrinth_shaders.json");
+	}
+
+	private static void loadShaderMap() {
+		try {
+			Path f = shaderMapFile();
+			if (!Files.exists(f)) {
+				return;
+			}
+			JsonElement el = JsonParser.parseString(Files.readString(f));
+			if (!el.isJsonObject()) {
+				return;
+			}
+			for (Map.Entry<String, JsonElement> e : el.getAsJsonObject().entrySet()) {
+				if (e.getValue().isJsonPrimitive()) {
+					PROJECT_SHADER.put(normKey(e.getKey()), e.getValue().getAsString());
+				}
+			}
+		} catch (Throwable t) {
+			NovaClient.LOGGER.warn("[Nova] Could not read modrinth_shaders.json: {}", t.toString());
+		}
+	}
+
+	private static synchronized void saveShaderMap() {
+		try {
+			Path f = shaderMapFile();
+			Files.createDirectories(f.getParent());
+			JsonObject o = new JsonObject();
+			for (Map.Entry<String, String> e : new LinkedHashMap<>(PROJECT_SHADER).entrySet()) {
+				o.addProperty(e.getKey(), e.getValue());
+			}
+			Path tmp = f.resolveSibling(f.getFileName() + ".tmp");
+			Files.writeString(tmp, GSON.toJson(o), StandardCharsets.UTF_8);
+			Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING);
+		} catch (Throwable t) {
+			NovaClient.LOGGER.warn("[Nova] Could not save modrinth_shaders.json: {}", t.toString());
+		}
 	}
 
 	private static void loadProjectMap() {

@@ -254,12 +254,12 @@ public final class LauncherTasks {
 			return out;
 		}
 		// 3) hardcoded fallback
-		out.add(new CuratedMod("sodium", "sodium", "Sodium", "mc26.2-0.9.4-fabric", "Modern rendering engine — huge FPS boost."));
+		out.add(new CuratedMod("sodium", "sodium", "Sodium", "mc26.2-0.9.2-fabric", "Modern rendering engine - huge FPS boost."));
 		out.add(new CuratedMod("lithium", "lithium", "Lithium", "mc26.2-0.25.3-fabric", "Optimizes game logic (ticks, physics, AI)."));
 		out.add(new CuratedMod("ferrite-core", "ferritecore", "FerriteCore", "9.0.0-fabric", "Reduces memory usage and GC pauses."));
 		out.add(new CuratedMod("immediatelyfast", "immediatelyfast", "ImmediatelyFast", "1.16.6+26.2-fabric", "Speeds up immediate-mode rendering."));
 		out.add(new CuratedMod("entityculling", "entityculling", "EntityCulling", "1.12.3", "Skips rendering entities behind obstacles."));
-		out.add(new CuratedMod("moreculling", "moreculling", "MoreCulling", "1.8.4", "Extra block culling. Requires Cloth Config."));
+		out.add(new CuratedMod("moreculling", "moreculling", "MoreCulling", "1.8.2", "Extra block culling. Requires Cloth Config."));
 		out.add(new CuratedMod("cloth-config", "cloth-config", "Cloth Config", "26.2.171+fabric", "Library required by MoreCulling."));
 		out.add(new CuratedMod("krypton", "krypton", "Krypton", "0.3.1", "Optimizes the networking stack."));
 		out.add(new CuratedMod("badoptimizations", "badoptimizations", "BadOptimizations", "3.0.2", "Micro-optimizations for rendering."));
