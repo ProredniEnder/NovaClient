@@ -63,6 +63,7 @@ public final class CrystalAuraModule extends Module {
 		clearPending();
 		nextPlaceAt = 0L;
 		nextBreakAt = 0L;
+		AuraCoordinator.releaseCrystal();
 		Minecraft mc = Minecraft.getInstance();
 		if (mc != null) {
 			swap.forceRestore(mc, mc.player);
@@ -95,14 +96,17 @@ public final class CrystalAuraModule extends Module {
 		swap.tick(mc, player);
 		if (BypassModule.paused(mc)) {
 			clearPending();
+			AuraCoordinator.releaseCrystal();
 			return;
 		}
 		AbstractClientPlayer target = CombatHelper.findTarget(mc, player, targetRange.get());
 		if (target == null) {
 			clearPending();
+			AuraCoordinator.releaseCrystal();
 			return;
 		}
 		long now = System.currentTimeMillis();
+		boolean both = AuraCoordinator.bothEnabled();
 
 		// ---- validate the pending action
 		if (pendingType == ACT_BREAK) {
@@ -117,6 +121,12 @@ public final class CrystalAuraModule extends Module {
 			}
 		}
 
+		if (both && !AuraCoordinator.canAct(AuraCoordinator.Mode.CRYSTAL)) {
+			// Anchor Aura owns the current sequence (finishing an anchor) - wait for it.
+			clearPending();
+			return;
+		}
+
 		// ---- pick a new action
 		if (pendingType == ACT_NONE) {
 			if (now >= nextBreakAt) {
@@ -125,6 +135,7 @@ public final class CrystalAuraModule extends Module {
 					pendingType = ACT_BREAK;
 					pendingCrystalId = c.getId();
 					pendingSince = now;
+					AuraCoordinator.claimCrystal(380L);
 				}
 			}
 			if (pendingType == ACT_NONE && now >= nextPlaceAt) {
@@ -133,6 +144,7 @@ public final class CrystalAuraModule extends Module {
 					pendingType = ACT_PLACE;
 					pendingBase = base;
 					pendingSince = now;
+					AuraCoordinator.claimCrystal(380L);
 				}
 			}
 		}
@@ -163,6 +175,7 @@ public final class CrystalAuraModule extends Module {
 			player.swing(InteractionHand.MAIN_HAND);
 			nextBreakAt = now + BypassModule.humanizeDelay(breakDelay.get());
 			swap.scheduleRestore(mc, player, swapBack.get(), 140L + (long) (Math.random() * 60.0));
+			AuraCoordinator.claimCrystal(380L);
 			clearPending();
 		} else if (pendingType == ACT_PLACE) {
 			BlockPos base = pendingBase;
@@ -196,8 +209,20 @@ public final class CrystalAuraModule extends Module {
 			player.swing(InteractionHand.MAIN_HAND);
 			nextPlaceAt = now + BypassModule.humanizeDelay(placeDelay.get());
 			swap.scheduleRestore(mc, player, swapBack.get(), 160L + (long) (Math.random() * 80.0));
+			AuraCoordinator.claimCrystal(380L);
 			clearPending();
 		}
+	}
+
+	/** True when Crystal Aura has a concrete break or place action available right now. */
+	boolean hasOpportunity(Minecraft mc, LocalPlayer player, AbstractClientPlayer target) {
+		if (findBreakTarget(mc, player, target) != null) {
+			return true;
+		}
+		if (CombatHelper.findHotbarItem(player, Items.END_CRYSTAL) < 0) {
+			return false;
+		}
+		return findPlaceBase(mc, player, target) != null;
 	}
 
 	private static EndCrystal crystalById(Minecraft mc, int id) {

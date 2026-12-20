@@ -2,6 +2,7 @@ package dev.nova.client.module.impl.combat;
 
 import dev.nova.client.module.Category;
 import dev.nova.client.module.Module;
+import dev.nova.client.module.ModuleManager;
 import dev.nova.client.module.impl.misc.BypassModule;
 import dev.nova.client.setting.BoolSetting;
 import dev.nova.client.setting.NumberSetting;
@@ -64,6 +65,7 @@ public final class AnchorAuraModule extends Module {
 		clearPending();
 		nextPlaceAt = 0L;
 		nextActionAt = 0L;
+		AuraCoordinator.releaseAnchor();
 		Minecraft mc = Minecraft.getInstance();
 		if (mc != null) {
 			swap.forceRestore(mc, mc.player);
@@ -95,18 +97,23 @@ public final class AnchorAuraModule extends Module {
 		swap.tick(mc, player);
 		if (BypassModule.paused(mc)) {
 			clearPending();
+			AuraCoordinator.releaseAnchor();
 			return;
 		}
 		if (Level.NETHER.equals(mc.level.dimension())) {
 			clearPending();
+			AuraCoordinator.releaseAnchor();
 			return; // in the Nether an anchor sets spawn instead of exploding
 		}
 		AbstractClientPlayer target = CombatHelper.findTarget(mc, player, targetRange.get());
 		if (target == null) {
 			clearPending();
+			AuraCoordinator.releaseAnchor();
 			return;
 		}
 		long now = System.currentTimeMillis();
+		boolean both = AuraCoordinator.bothEnabled();
+		CrystalAuraModule crystalAura = both ? ModuleManager.get(CrystalAuraModule.class) : null;
 
 		// ---- validate pending action
 		if (pendingType == ACT_EXPLODE) {
@@ -128,14 +135,36 @@ public final class AnchorAuraModule extends Module {
 
 		// ---- scan nearby anchors around the target
 		AnchorScan scan = pendingType == ACT_NONE ? scanAnchors(mc, player, target) : null;
+		boolean actionableExplode = scan != null && scan.explode != null && chooseExplodeSlot(player) >= 0;
+		boolean actionableCharge = scan != null && scan.charge != null
+			&& CombatHelper.findHotbarItem(player, Items.GLOWSTONE) >= 0;
+
+		if (both) {
+			if (pendingType == ACT_PLACE || pendingType == ACT_EXPLODE || pendingType == ACT_CHARGE) {
+				// Finish the anchor sequence already in progress.
+				AuraCoordinator.claimAnchorSequence(pendingPos, 2400L);
+			} else if (actionableExplode || actionableCharge) {
+				// Existing anchor near the target: charge/detonate it before switching to crystals.
+				AuraCoordinator.claimAnchorSequence(actionableExplode ? scan.explode : scan.charge, 2400L);
+			} else {
+				// No anchor sequence in progress - drop any stale anchor hold first.
+				AuraCoordinator.releaseAnchor();
+				if (!AuraCoordinator.canAct(AuraCoordinator.Mode.ANCHOR)) {
+					return; // Crystal Aura owns the current action / hotbar swap
+				}
+				if (crystalAura != null && crystalAura.isEnabled() && crystalAura.hasOpportunity(mc, player, target)) {
+					return; // Crystal Aura has a real action available - let it take this tick
+				}
+			}
+		}
 
 		// ---- choose a new action
 		if (pendingType == ACT_NONE) {
-			if (scan.explode != null && now >= nextActionAt) {
+			if (actionableExplode && now >= nextActionAt) {
 				pendingType = ACT_EXPLODE;
 				pendingPos = scan.explode;
 				pendingSince = now;
-			} else if (scan.charge != null && now >= nextActionAt) {
+			} else if (actionableCharge && now >= nextActionAt) {
 				pendingType = ACT_CHARGE;
 				pendingPos = scan.charge;
 				pendingSince = now;
@@ -153,7 +182,14 @@ public final class AnchorAuraModule extends Module {
 			}
 		}
 		if (pendingType == ACT_NONE) {
+			if (both && !actionableExplode && !actionableCharge) {
+				// Nothing actionable around an existing anchor and no place possible: let Crystal Aura act.
+				AuraCoordinator.releaseAnchor();
+			}
 			return;
+		}
+		if (both && pendingPos != null) {
+			AuraCoordinator.claimAnchorSequence(pendingPos, 2400L);
 		}
 
 		// ---- execute
@@ -190,6 +226,7 @@ public final class AnchorAuraModule extends Module {
 			player.swing(InteractionHand.MAIN_HAND);
 			nextActionAt = now + BypassModule.humanizeDelay(actionDelay.get());
 			swap.scheduleRestore(mc, player, swapBack.get(), 170L + (long) (Math.random() * 80.0));
+			AuraCoordinator.releaseAnchor();
 			clearPending();
 		} else if (pendingType == ACT_CHARGE) {
 			if (!isValidAnchor(mc, player, pos, target, false)) {
@@ -219,6 +256,9 @@ public final class AnchorAuraModule extends Module {
 			player.swing(InteractionHand.MAIN_HAND);
 			nextActionAt = now + BypassModule.humanizeDelay(actionDelay.get());
 			swap.scheduleRestore(mc, player, swapBack.get(), 160L + (long) (Math.random() * 80.0));
+			if (AuraCoordinator.bothEnabled()) {
+				AuraCoordinator.claimAnchorSequence(pos, 2400L);
+			}
 			clearPending();
 		} else if (pendingType == ACT_PLACE) {
 			if (!isValidPlacePos(mc, player, pos, target)) {
@@ -249,6 +289,9 @@ public final class AnchorAuraModule extends Module {
 			player.swing(InteractionHand.MAIN_HAND);
 			nextPlaceAt = now + BypassModule.humanizeDelay(placeDelay.get());
 			swap.scheduleRestore(mc, player, swapBack.get(), 170L + (long) (Math.random() * 80.0));
+			if (AuraCoordinator.bothEnabled()) {
+				AuraCoordinator.claimAnchorSequence(pos, 2400L);
+			}
 			clearPending();
 		}
 	}
