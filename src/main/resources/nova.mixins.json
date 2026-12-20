@@ -21,6 +21,7 @@
 		"LocalPlayerSpoofMixin",
 		"ClientPacketListenerTeleportMixin",
 		"ClientPacketListenerChunkMixin",
+		"DistanceManagerMixin",
 		"MinecraftUseDelayMixin",
 		"GuiPauseScreenMixin",
 		"HudPauseHideMixin",
