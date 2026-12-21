@@ -16,18 +16,18 @@ import net.minecraft.world.item.Items;
 
 /**
  * Auto Totem (Prestige-style, original Nova implementation): keeps a Totem of Undying in your
- * offhand. Works both with the inventory closed (silent container clicks) and with the player
- * inventory open. When "Open Inventory" is enabled it briefly opens the Minecraft inventory
- * screen and performs the real slot clicks there, one click per tick, then closes it again.
- * Hotbar totems are moved with a single SWAP click; totems from the main inventory are moved
- * with a three-click pickup sequence (source -> offhand -> put the old offhand item back).
+ * offhand. By default it swaps silently with the inventory closed (container 0, no UI flash);
+ * the optional "Open Inventory" setting can briefly open the Minecraft inventory screen and
+ * perform the clicks visibly instead. Hotbar totems are moved with a single SWAP click; totems
+ * from the main inventory with a fast three-click pickup sequence (source -> offhand -> put the
+ * old offhand item back), one click per tick.
  */
 public final class AutoTotemModule extends Module {
 	private final NumberSetting triggerHealth = add(new NumberSetting("Trigger Health", "Only move a totem when health is at or below this value (20 = always).", 20, 2, 20, 1, " HP"));
 	private final NumberSetting minDelay = add(new NumberSetting("Min Delay", "Minimum delay between totem swaps (ms).", 80, 40, 1000, 10, "ms"));
 	private final NumberSetting maxDelay = add(new NumberSetting("Max Delay", "Maximum delay between totem swaps (ms).", 180, 100, 1500, 10, "ms"));
 	private final BoolSetting hotbarFirst = add(new BoolSetting("Hotbar First", "Prefer totems from the hotbar (one-click swap) before using the main inventory.", true));
-	private final BoolSetting openInventory = add(new BoolSetting("Open Inventory", "Open the Minecraft inventory screen and click the totem into the offhand there (closes it again after the swap).", true));
+	private final BoolSetting openInventory = add(new BoolSetting("Open Inventory", "Open the Minecraft inventory screen and click the totem into the offhand there. Off = silent swap without opening the inventory (default).", false));
 
 	private static final long CLICK_GAP_MS = 25L; // one click per game tick (~50 ms), but never twice in the same millisecond
 
