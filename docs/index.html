@@ -123,6 +123,7 @@
               <ul class="check-list">
                 <li>Creates the <code>fabric-loader-26.2</code> profile and installs Nova Client + Fabric API</li>
                 <li>Downloads 9 curated performance mods from Modrinth with SHA-1 verification</li>
+                <li>Auto-updates Nova Client from GitHub Releases with SHA-256 verification</li>
                 <li>Optional <strong>Kangetsu Lyrics</strong> (Spotify lyrics) — official CurseForge download, SHA-1 verified, never bundled</li>
                 <li>Selects your profile and auto-presses Play — or use <strong>Official Launcher</strong> for manual control</li>
                 <li>Version picker with every profile from <code>launcher_profiles.json</code></li>
@@ -179,9 +180,10 @@
             <div class="bento-copy">
               <span class="tag purple">SETTINGS</span>
               <h3>Your launcher, your rules</h3>
-              <p>Toggle automatic installation, auto-press Play, minimize-on-launch and live setup output. Open any path with one click and check the About card for profile and jar status.</p>
+              <p>Toggle automatic installation, auto-update from GitHub Releases, auto-press Play, minimize-on-launch and live setup output. Open any path with one click and check the About card for profile and jar status.</p>
               <ul class="check-list">
-                <li>Auto-press Play and auto-install switches</li>
+                <li>Auto-press Play, auto-install and auto-update switches</li>
+                <li>Auto-updater with SHA-256 verification + <strong>Check for updates</strong> button</li>
                 <li>Project, <code>.minecraft</code>, profile mods and config shortcuts</li>
                 <li>Re-run the Setup Wizard any time</li>
               </ul>
@@ -189,7 +191,7 @@
             <div class="bento-shot">
               <div class="app-frame">
                 <div class="app-bar"><span></span><span></span><span></span><em>Nova Launcher — Settings</em></div>
-                <img src="assets/img/launcher-settings.webp" alt="Nova Launcher settings tab with auto-install, auto-press Play toggles and paths" loading="lazy" width="1180" height="744">
+                <img src="assets/img/launcher-settings.webp" alt="Nova Launcher settings tab with auto-update, auto-install and auto-press Play toggles, paths and Check for updates button" loading="lazy" width="1180" height="744">
               </div>
             </div>
           </article>
@@ -224,8 +226,8 @@
           <article class="feature-card reveal">
             <div class="f-icon purple"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M4 4h7v7H4V4Zm9 0h7v7h-7V4ZM4 13h7v7H4v-7Zm9 0h7v7h-7v-7Zm2 2v3h3v-3h-3Z"/></svg></div>
             <h3>33 Modules &amp; ClickGUI</h3>
-            <p>A glass-dark ClickGUI with search, list / grid view, keybinds, profiles and expandable settings. Combat, Movement, Render, Player, Base Finding and Misc — from Auras and Auto Totem to Free Look, Staff Detector and Bypass.</p>
-            <div class="f-tags"><span>Right Shift</span><span>10 color themes</span><span>UI scale 70–150%</span></div>
+            <p>A glass-dark ClickGUI with search, list / grid view, keybinds, profiles and expandable settings. Combat, Movement, Render, Player, Base Finding and Misc — from Auras and Auto Totem to Free Look, Staff Detector and Bypass. Auto Totem silently swaps a Totem of Undying into your offhand — one SWAP click from the hotbar or three fast PICKUP clicks from the main inventory, with no inventory screen flash.</p>
+            <div class="f-tags"><span>Right Shift</span><span>Silent Auto Totem</span><span>10 color themes</span><span>UI scale 70–150%</span></div>
           </article>
 
           <article class="feature-card reveal">
@@ -320,7 +322,7 @@
           </button>
           <button class="gallery-item reveal" data-cat="launcher" data-src="assets/img/launcher-settings.webp" data-title="Nova Launcher — Settings">
             <img src="assets/img/launcher-settings.webp" alt="Nova Launcher settings tab" loading="lazy" width="1180" height="744">
-            <span class="gi-cap">Settings — Auto-press Play &amp; auto install</span>
+            <span class="gi-cap">Settings — Auto-update, auto-press Play &amp; auto install</span>
           </button>
           <button class="gallery-item reveal" data-cat="setup" data-src="assets/img/setup-done.webp" data-title="Setup Wizard — ready">
             <img src="assets/img/setup-done.webp" alt="Setup Wizard finished screen" loading="lazy" width="940" height="720">
@@ -441,6 +443,10 @@
         </div>
 
         <div class="note-box reveal">
+          <strong>Latest update:</strong> <strong>Auto Totem</strong> now swaps totems silently without opening your inventory (fast 1-click hotbar swap or 3-click inventory route). Nova Launcher also includes an <strong>auto-updater</strong>: on start and before every Launch it checks the latest GitHub release, verifies the SHA-256 digest and installs the newest Nova jar automatically (and stages Nova Launcher updates for the next start). Install this launcher build once — future client updates arrive automatically.
+        </div>
+
+        <div class="note-box reveal">
           <strong>Installer note:</strong> the Setup EXE is unsigned. On PCs with Windows <em>Smart App Control</em> turned on, Windows may block it — either use the portable ZIP or turn Smart App Control off in Windows Security. On first run choose Optimized or Vanilla, pick your UI, click <em>Install &amp; Continue</em>, then <em>Launch</em>.
         </div>
 
@@ -481,6 +487,10 @@
           <details>
             <summary>How does the one-click Launch work?</summary>
             <p>When you click <strong>Launch</strong>, Nova Launcher prepares Fabric 26.2, Nova Client, Fabric API and performance mods, then opens the official Minecraft Launcher, selects the Fabric 26.2 profile and presses the green Play button for you. You can also use the <strong>Official Launcher</strong> button to simply open the launcher and choose manually.</p>
+          </details>
+          <details>
+            <summary>Does Nova Client update automatically?</summary>
+            <p>Yes. With the current launcher, Nova Launcher checks the latest GitHub release when it starts and before every Launch, verifies the SHA-256 digest of the new <code>nova-client-*.jar</code> release asset and installs it into your Fabric 26.2 profile (and <code>.minecraft\mods</code>). It also stages newer <code>NovaLauncher.jar</code> builds and applies them on the next launcher start, so you get future client and launcher updates without reinstalling. You can switch auto-update off in <strong>Settings</strong> or run <strong>Check for updates</strong> in the About card at any time; offline the launcher keeps working with its bundled Nova jar. If you installed a launcher build from before the updater existed, download the latest Setup EXE or portable ZIP once — after that, updates including Auto Totem fixes arrive automatically.</p>
           </details>
           <details>
             <summary>Is it compatible with DonutSMP and other servers?</summary>

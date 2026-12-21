@@ -242,13 +242,46 @@ public final class LauncherSetup {
 		applyPerformanceModeToProfile(optimized);
 		writeUiChoices(choices, progress);
 
-		// 1) Nova Client jar (bundled next to the launcher in the friend package, build/libs in dev)
-		Path novaSrc = findNovaJar();
-		if (novaSrc == null) {
-			throw new IOException("Nova client jar not found next to the launcher (nova-client-*.jar).");
+		// 1) Nova Client jar: prefer the latest GitHub release when auto-update is enabled
+		//    (SHA-256 verified), otherwise fall back to the bundled jar next to the launcher.
+		boolean autoUpdate = !"false".equalsIgnoreCase(LauncherTasks.loadPrefs().getProperty("autoUpdate", "true").trim());
+		boolean installedOnline = false;
+		if (autoUpdate) {
+			log(progress, "Checking GitHub for Nova Client updates...");
+			try {
+				LauncherUpdater.ReleaseInfo info = LauncherUpdater.fetchLatest(false);
+				if (info != null) {
+					if (info.novaJar() != null) {
+						LauncherUpdater.UpdateOutcome out = LauncherUpdater.updateNovaJar(info, msg -> log(progress, msg));
+						installedOnline = true;
+						if (out.updated()) {
+							log(progress, "Auto-updated Nova Client from GitHub release " + info.tag() + ".");
+						} else {
+							log(progress, "Nova Client is up to date (" + info.tag() + ").");
+						}
+					}
+					try {
+						if (LauncherUpdater.stageLauncherUpdate(info, msg -> log(progress, msg))) {
+							log(progress, "Nova Launcher update staged - it will apply on next start.");
+						}
+					} catch (Throwable t) {
+						String m = t.getMessage();
+						log(progress, "Launcher update skipped: " + (m == null || m.isBlank() ? t.toString() : m));
+					}
+				}
+			} catch (Throwable t) {
+				String m = t.getMessage();
+				log(progress, "Update check skipped (" + (m == null || m.isBlank() ? t.toString() : m) + ") - using bundled Nova jar.");
+			}
 		}
-		log(progress, "Installing Nova Client jar...");
-		installNovaJar(novaSrc, targets);
+		if (!installedOnline) {
+			Path novaSrc = findNovaJar();
+			if (novaSrc == null) {
+				throw new IOException("Nova client jar not found next to the launcher (nova-client-*.jar).");
+			}
+			log(progress, "Installing Nova Client jar...");
+			installNovaJar(novaSrc, targets);
+		}
 
 		// 2) Collect files to download: Fabric API always, curated performance mods only in Optimized mode,
 		//    and the optional Kangetsu Lyrics (Spotify lyrics) mod when selected in the Setup Wizard.
@@ -912,7 +945,7 @@ public final class LauncherSetup {
 
 	// ------------------------------------------------------------------ files / downloads
 
-	private static Path findNovaJar() {
+	static Path findNovaJar() {
 		Path best = null;
 		long bestTime = -1;
 		List<Path> dirs = new ArrayList<>();
@@ -950,7 +983,7 @@ public final class LauncherSetup {
 		return null;
 	}
 
-	private static void installNovaJar(Path src, List<Path> targets) throws Exception {
+	static void installNovaJar(Path src, List<Path> targets) throws Exception {
 		String filename = src.getFileName().toString();
 		String srcSha = sha1(src);
 		for (Path dir : targets) {

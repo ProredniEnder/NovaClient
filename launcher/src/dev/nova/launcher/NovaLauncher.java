@@ -29,6 +29,7 @@ import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -153,6 +154,7 @@ public final class NovaLauncher extends JFrame {
 
 	// nastavitve launcherja
 	private boolean prefAutoInstall = true;
+	private boolean prefAutoUpdate = true;
 	private boolean prefMinimize = true;
 	private boolean prefShowLog = true;
 	private boolean prefAutoPlay = true;
@@ -175,6 +177,7 @@ public final class NovaLauncher extends JFrame {
 		}
 		prefs = LauncherTasks.loadPrefs();
 		prefAutoInstall = !"false".equalsIgnoreCase(prefs.getProperty("autoInstall", "true"));
+		prefAutoUpdate = !"false".equalsIgnoreCase(prefs.getProperty("autoUpdate", "true"));
 		prefMinimize = !"false".equalsIgnoreCase(prefs.getProperty("minimizeOnLaunch", "true"));
 		prefShowLog = !"false".equalsIgnoreCase(prefs.getProperty("showLog", "true"));
 		prefAutoPlay = !"false".equalsIgnoreCase(prefs.getProperty("autoPlay", "true"));
@@ -237,6 +240,8 @@ public final class NovaLauncher extends JFrame {
 				// First run on a friend's PC: install Fabric 26.2 + performance mods automatically.
 				if (prefAutoInstall && !busy && !Boolean.getBoolean("nova.noAutosetup") && LauncherSetup.needsSetup()) {
 					startSetup(false, false);
+				} else if (prefAutoUpdate && !Boolean.getBoolean("nova.noAutoupdate")) {
+					checkForUpdates(false);
 				}
 			}
 		});
@@ -260,6 +265,7 @@ public final class NovaLauncher extends JFrame {
 
 	private void savePrefs() {
 		prefs.setProperty("autoInstall", String.valueOf(prefAutoInstall));
+		prefs.setProperty("autoUpdate", String.valueOf(prefAutoUpdate));
 		prefs.setProperty("minimizeOnLaunch", String.valueOf(prefMinimize));
 		prefs.setProperty("showLog", String.valueOf(prefShowLog));
 		prefs.setProperty("autoPlay", String.valueOf(prefAutoPlay));
@@ -473,6 +479,11 @@ public final class NovaLauncher extends JFrame {
 			System.exit(0);
 			return;
 		}
+		if (System.getProperty("nova.test.update") != null) {
+			LauncherUpdater.selfTest();
+			System.exit(0);
+			return;
+		}
 		String setupShot = System.getProperty("nova.setup.shot");
 		if (setupShot != null) {
 			SetupWizard.renderShot(setupShot);
@@ -485,6 +496,10 @@ public final class NovaLauncher extends JFrame {
 					forceSetup = true;
 				}
 			}
+		}
+		if (!Boolean.getBoolean("nova.noAutoupdate") && LauncherUpdater.applyPendingLauncherUpdate(forceSetup)) {
+			System.exit(0);
+			return;
 		}
 		Properties prefs = LauncherTasks.loadPrefs();
 		boolean setupDone = "true".equalsIgnoreCase(prefs.getProperty("setupDone", "false"));
@@ -1244,7 +1259,7 @@ public final class NovaLauncher extends JFrame {
 		int lx = 20;
 		int ly = 136;
 		int lw = 560;
-		int lh = 300;
+		int lh = 356;
 		rrBox(g, lx, ly, lw, lh, 14, al(new Color(0x0F, 0x13, 0x24), 238), new Color(255, 255, 255, 26));
 		textTop(g, "General", f(F_BOLD, 14.4f), TEXT, lx + 20, ly + 18);
 		g.setColor(new Color(255, 255, 255, 22));
@@ -1254,17 +1269,22 @@ public final class NovaLauncher extends JFrame {
 				prefAutoInstall = !prefAutoInstall;
 				savePrefs();
 			});
-		drawToggleRow(g, lx + 20, ly + 100, lw - 40, "opt:autoplay", "Auto-press Play in the official launcher",
+		drawToggleRow(g, lx + 20, ly + 100, lw - 40, "opt:autoupdate", "Auto-update Nova Client from GitHub releases",
+			"Checks the latest release on start/Launch, verifies SHA-256 and installs the newest Nova jar.", prefAutoUpdate, () -> {
+				prefAutoUpdate = !prefAutoUpdate;
+				savePrefs();
+			});
+		drawToggleRow(g, lx + 20, ly + 152, lw - 40, "opt:autoplay", "Auto-press Play in the official launcher",
 			"Launch opens the official launcher in the background, selects the Fabric 26.2 profile and presses PLAY for you.", prefAutoPlay, () -> {
 				prefAutoPlay = !prefAutoPlay;
 				savePrefs();
 			});
-		drawToggleRow(g, lx + 20, ly + 152, lw - 40, "opt:minimize", "Minimise launcher while Minecraft starts",
+		drawToggleRow(g, lx + 20, ly + 204, lw - 40, "opt:minimize", "Minimise launcher while Minecraft starts",
 			"Slides out of the way after clicking Launch and comes back when the game closes.", prefMinimize, () -> {
 				prefMinimize = !prefMinimize;
 				savePrefs();
 			});
-		drawToggleRow(g, lx + 20, ly + 204, lw - 40, "opt:log", "Show setup output in the status bar",
+		drawToggleRow(g, lx + 20, ly + 256, lw - 40, "opt:log", "Show setup output in the status bar",
 			"Live progress lines while installing Fabric, performance mods or starting the dev client.", prefShowLog, () -> {
 				prefShowLog = !prefShowLog;
 				savePrefs();
@@ -1286,37 +1306,37 @@ public final class NovaLauncher extends JFrame {
 
 		// --- About card
 		int ax = 20;
-		int ay = 454;
+		int ay = 508;
 		int aw = 1140;
-		int ah = 194;
+		int ah = 140;
 		rrBox(g, ax, ay, aw, ah, 14, al(new Color(0x0F, 0x13, 0x24), 238), new Color(255, 255, 255, 26));
-		textTop(g, "About", f(F_BOLD, 14.4f), TEXT, ax + 20, ay + 18);
+		textTop(g, "About", f(F_BOLD, 14.4f), TEXT, ax + 20, ay + 14);
 		g.setColor(new Color(255, 255, 255, 22));
-		g.fillRect(ax + 20, ay + 44, aw - 40, 1);
-		textTop(g, "Nova Client  0.1.0-alpha   •   Minecraft 26.2   •   Fabric Loader auto-installed", f(F_BOLD, 13f), TEXT, ax + 20, ay + 58);
-		text(g, "Custom launcher for Nova Client. Launch creates the Fabric 26.2 profile, installs the Nova jar + performance mods", f(F_MED, 11.6f), MUTED_2, ax + 20, ay + 96);
-		text(g, "and opens the official Minecraft launcher on fabric-loader-26.2 for multiplayer on your Microsoft account.", f(F_MED, 11.6f), MUTED_2, ax + 20, ay + 114);
+		g.fillRect(ax + 20, ay + 36, aw - 40, 1);
+		textTop(g, "Nova Client  0.1.0-alpha   •   Minecraft 26.2   •   Fabric Loader auto-installed", f(F_BOLD, 12.6f), TEXT, ax + 20, ay + 44);
+		textTop(g, "Launch prepares Fabric 26.2, the latest Nova jar + performance mods and presses Play. Auto-updates from GitHub releases (SHA-256 verified).", f(F_MED, 10.8f), MUTED_2, ax + 20, ay + 64);
 
 		boolean profileOk = LauncherTasks.officialProfileExists();
 		boolean jarOk = LauncherTasks.clientJarInstalled();
 		double cx = ax + 20;
-		cx = drawChip(g, cx, ay + 128, "Fabric profile: " + (profileOk ? "found" : "not found"), profileOk ? SUCCESS : WARN, null);
-		cx = drawChip(g, cx, ay + 128, "Nova jar in mods: " + (jarOk ? "installed" : "missing"), jarOk ? SUCCESS : WARN, null);
-		drawChip(g, cx, ay + 128, "Mods folder: " + LauncherTasks.modsDir(), ACCENT_L, () -> LauncherTasks.openPath(LauncherTasks.modsDir()));
+		cx = drawChip(g, cx, ay + 82, "Fabric profile: " + (profileOk ? "found" : "not found"), profileOk ? SUCCESS : WARN, null);
+		cx = drawChip(g, cx, ay + 82, "Nova jar in mods: " + (jarOk ? "installed" : "missing"), jarOk ? SUCCESS : WARN, null);
+		drawChip(g, cx, ay + 82, "Mods folder: " + LauncherTasks.modsDir(), ACCENT_L, () -> LauncherTasks.openPath(LauncherTasks.modsDir()));
 
 		boolean devMode = LauncherTasks.isDevProject();
-		drawActionButton(g, ax + 20, ay + 158, 168, 24, "about:proj", devMode ? "Open project folder" : "Open launcher folder", f(F_SEMI, 11.2f), false, () -> LauncherTasks.openPath(LauncherTasks.projectDir()));
-		drawActionButton(g, ax + 200, ay + 158, 124, 24, "about:readme", "Open README", f(F_SEMI, 11.2f), false, () -> LauncherTasks.openFile(LauncherTasks.projectDir().resolve(devMode ? "README.md" : "README.txt")));
-		drawActionButton(g, ax + 336, ay + 158, 168, 24, "about:official", "Open official launcher", f(F_SEMI, 11.2f), false, () -> {
+		drawActionButton(g, ax + 20, ay + 108, 168, 24, "about:proj", devMode ? "Open project folder" : "Open launcher folder", f(F_SEMI, 11.2f), false, () -> LauncherTasks.openPath(LauncherTasks.projectDir()));
+		drawActionButton(g, ax + 200, ay + 108, 124, 24, "about:readme", "Open README", f(F_SEMI, 11.2f), false, () -> LauncherTasks.openFile(LauncherTasks.projectDir().resolve(devMode ? "README.md" : "README.txt")));
+		drawActionButton(g, ax + 336, ay + 108, 168, 24, "about:official", "Open official launcher", f(F_SEMI, 11.2f), false, () -> {
 			boolean ok = LauncherTasks.openOfficialLauncher();
 			statusKind = ok ? "ok" : "err";
 			status = ok ? "Official launcher opened — click Play on profile 'fabric-loader-26.2'." : "Official Minecraft Launcher not found.";
 			detail = "";
 		});
-		drawActionButton(g, ax + 522, ay + 158, 156, 24, "about:setup", "Run Setup Wizard", f(F_SEMI, 11.2f), false, () -> {
+		drawActionButton(g, ax + 522, ay + 108, 156, 24, "about:setup", "Run Setup Wizard", f(F_SEMI, 11.2f), false, () -> {
 			dispose();
 			SetupWizard.open(true);
 		});
+		drawActionButton(g, ax + 686, ay + 108, 168, 24, "about:update", "Check for updates", f(F_SEMI, 11.2f), false, () -> checkForUpdates(true));
 	}
 
 	private void drawToggleRow(Graphics2D g, double x, double y, double w, String key, String title, String desc, boolean value, Runnable onToggle) {
@@ -1571,6 +1591,112 @@ public final class NovaLauncher extends JFrame {
 			return;
 		}
 		startSetup(false, false);
+	}
+
+	/**
+	 * Checks GitHub Releases for a newer Nova Client jar (SHA-256 verified) and installs it
+	 * automatically; also stages a newer NovaLauncher.jar for the next start. When
+	 * {@code manual} is false (automatic startup check) an up-to-date or offline result leaves
+	 * the current status bar untouched.
+	 */
+	private void checkForUpdates(boolean manual) {
+		if (busy) {
+			return;
+		}
+		final String prevStatus = status;
+		final String prevKind = statusKind;
+		final String prevDetail = detail;
+		busy = true;
+		task = "update";
+		statusKind = "busy";
+		detail = "";
+		status = "Checking GitHub for Nova Client updates...";
+		canvas.repaint();
+		Thread t = new Thread(() -> {
+			String newStatus = null;
+			String newKind = "ok";
+			try {
+				LauncherUpdater.ReleaseInfo info = LauncherUpdater.fetchLatest(manual);
+				if (info == null) {
+					throw new IOException("No GitHub release found");
+				}
+				boolean modUpdated = false;
+				boolean modBlocked = false;
+				if (info.novaJar() != null) {
+					if (LauncherSetup.isMinecraftRunning()) {
+						if (!LauncherUpdater.isNovaJarUpToDate(info)) {
+							modBlocked = true;
+						}
+					} else {
+						LauncherUpdater.UpdateOutcome out = LauncherUpdater.updateNovaJar(info, msg -> SwingUtilities.invokeLater(() -> {
+							if ("busy".equals(statusKind)) {
+								status = msg;
+								detail = "";
+								canvas.repaint();
+							}
+						}));
+						modUpdated = out.updated();
+					}
+				}
+				boolean launcherStaged = false;
+				try {
+					launcherStaged = LauncherUpdater.stageLauncherUpdate(info, msg -> SwingUtilities.invokeLater(() -> {
+						if ("busy".equals(statusKind)) {
+							status = msg;
+							detail = "";
+							canvas.repaint();
+						}
+					}));
+				} catch (Throwable ignored) {
+				}
+				if (modBlocked) {
+					newKind = "err";
+					newStatus = "Update " + info.tag() + " available - close Minecraft, then click Install / Update all.";
+				} else if (modUpdated) {
+					newKind = "ok";
+					newStatus = "Nova Client updated to " + info.tag() + " - restart Minecraft to apply.";
+				} else if (manual) {
+					newKind = "ok";
+					newStatus = "Nova Client is up to date (" + info.tag() + ").";
+				}
+				if (launcherStaged) {
+					if (newStatus == null) {
+						newKind = "ok";
+						newStatus = "Nova Client is up to date (" + info.tag() + "). Nova Launcher update ready - restart the launcher to apply.";
+					} else {
+						newStatus += " Launcher update applies on next start.";
+					}
+				}
+			} catch (Throwable ex) {
+				if (manual) {
+					String m = ex.getMessage();
+					if (m == null || m.isBlank()) {
+						m = ex.toString();
+					}
+					newKind = "err";
+					newStatus = "Update check failed: " + shorten(m, 100);
+				}
+			}
+			final String fs = newStatus;
+			final String fk = newKind;
+			SwingUtilities.invokeLater(() -> {
+				busy = false;
+				task = "";
+				if (fs != null) {
+					statusKind = fk;
+					status = fs;
+					detail = "";
+					reloadMods();
+				} else {
+					statusKind = prevKind;
+					status = prevStatus;
+					detail = prevDetail;
+				}
+				canvas.repaint();
+			});
+		}, "Nova-Update-Check");
+		t.setDaemon(true);
+		t.start();
 	}
 
 	private void onGradleLine(String t, String line) {
