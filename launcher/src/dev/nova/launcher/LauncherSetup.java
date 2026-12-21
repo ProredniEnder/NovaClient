@@ -629,7 +629,7 @@ public final class LauncherSetup {
 							fps.put("Entity Shadows", Boolean.TRUE);
 							fps.put("Smooth Lighting", Boolean.TRUE);
 							fps.put("Vignette", Boolean.TRUE);
-							fps.put("Entity Distance", 40.0);
+							fps.put("Entity Distance", 50.0);
 							fps.put("Clamp Render Distance", Boolean.TRUE);
 							fps.put("Max Chunks", 12.0);
 							if (!fps.containsKey("__keybind")) {

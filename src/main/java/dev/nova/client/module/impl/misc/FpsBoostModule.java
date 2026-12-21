@@ -21,7 +21,7 @@ public final class FpsBoostModule extends Module {
 	private final BoolSetting shadows = add(new BoolSetting("Entity Shadows", "Entity shadows set to Off.", true));
 	private final BoolSetting smoothLighting = add(new BoolSetting("Smooth Lighting", "Smooth lighting (AO) set to Off.", true));
 	private final BoolSetting vignette = add(new BoolSetting("Vignette", "Vignette post effect set to Off.", true));
-	private final NumberSetting entityDistance = add(new NumberSetting("Entity Distance", "Entity render distance (%).", 60.0, 40.0, 100.0, 5.0, "%"));
+	private final NumberSetting entityDistance = add(new NumberSetting("Entity Distance", "Entity render distance (%) - 50% is the vanilla minimum.", 50.0, 50.0, 100.0, 5.0, "%"));
 	private final BoolSetting clampRenderDistance = add(new BoolSetting("Clamp Render Distance", "Caps render distance at Max Chunks while enabled.", true));
 	private final NumberSetting renderDistance = add(new NumberSetting("Max Chunks", "Maximum render distance (in chunks) when clamped.", 8, 4, 16, 1, " ch"));
 
@@ -116,7 +116,9 @@ public final class FpsBoostModule extends Module {
 		if (vignette.get() && o.vignette().get()) {
 			o.vignette().set(false);
 		}
-		double scale = entityDistance.get() / 100.0;
+		// Vanilla's Entity Distance option only accepts 50%-500%; never pass an illegal value
+		// (OptionInstance would log an error every tick and never apply it).
+		double scale = Math.max(0.5, Math.min(1.0, entityDistance.get() / 100.0));
 		if (scale < 0.999 && Math.abs(o.entityDistanceScaling().get() - scale) > 0.001) {
 			o.entityDistanceScaling().set(scale);
 		}
