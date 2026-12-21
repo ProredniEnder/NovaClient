@@ -84,7 +84,7 @@ public final class LauncherUpdater {
 		if (!force && cached != null && now - cachedAt < CACHE_TTL_MS) {
 			return cached;
 		}
-		String json = httpGetString(LATEST_RELEASE_URL, "application/vnd.github+json");
+		String json = httpGetString(cacheBusted(LATEST_RELEASE_URL), "application/vnd.github+json");
 		Map<String, Object> root = MiniJson.parseObject(json);
 		String tag = MiniJson.str(root, "tag_name", "");
 		if (tag == null || tag.isBlank()) {
@@ -357,17 +357,19 @@ public final class LauncherUpdater {
 		if (log != null) {
 			log.accept("Downloading " + asset.name() + "...");
 		}
-		downloadTo(asset.url(), part, log);
-		String actual = sha256(part);
-		if (!sha.equalsIgnoreCase(actual)) {
+		for (int attempt = 0; attempt < 2; attempt++) {
+			downloadTo(cacheBusted(asset.url()), part, log);
+			String actual = sha256(part);
+			if (sha.equalsIgnoreCase(actual)) {
+				Files.move(part, cached, StandardCopyOption.REPLACE_EXISTING);
+				return cached;
+			}
 			try {
 				Files.deleteIfExists(part);
 			} catch (Throwable ignored) {
 			}
-			throw new IOException("SHA-256 mismatch for " + asset.name());
 		}
-		Files.move(part, cached, StandardCopyOption.REPLACE_EXISTING);
-		return cached;
+		throw new IOException("SHA-256 mismatch for " + asset.name());
 	}
 
 	public static String sha256(Path file) throws Exception {
@@ -418,6 +420,11 @@ public final class LauncherUpdater {
 		}
 	}
 
+	/** Appends a unique query parameter so GitHub API/CDN caches never return stale release metadata. */
+	private static String cacheBusted(String url) {
+		return url + (url.contains("?") ? "&" : "?") + "nova_cb=" + System.currentTimeMillis();
+	}
+
 	private static HttpURLConnection open(String url, String accept, int connectTimeout, int readTimeout) throws Exception {
 		String current = url;
 		for (int redirects = 0; redirects < 8; redirects++) {
@@ -425,8 +432,11 @@ public final class LauncherUpdater {
 			c.setConnectTimeout(connectTimeout);
 			c.setReadTimeout(readTimeout);
 			c.setInstanceFollowRedirects(false);
+			c.setUseCaches(false);
 			c.setRequestProperty("User-Agent", USER_AGENT);
 			c.setRequestProperty("Accept", accept);
+			c.setRequestProperty("Cache-Control", "no-cache");
+			c.setRequestProperty("Pragma", "no-cache");
 			if (current.contains("api.github.com")) {
 				c.setRequestProperty("X-GitHub-Api-Version", "2022-11-28");
 			}
