@@ -17,23 +17,19 @@ import net.minecraft.world.item.Items;
 /**
  * Auto Totem (Prestige-style, original Nova implementation): keeps a Totem of Undying in your
  * offhand. By default it swaps silently with the inventory closed (container 0, no UI flash);
- * the optional "Open Inventory" setting can briefly open the Minecraft inventory screen and
- * perform the clicks visibly instead. Hotbar totems are moved with a single SWAP click; totems
- * from the main inventory with a fast three-click pickup sequence (source -> offhand -> put the
- * old offhand item back), one click per tick.
+ * the optional "Open Inventory" setting opens the Minecraft inventory screen instead.
+ *
+ * The whole swap is sent in the same client tick (no waiting between clicks, so lag or a server
+ * tick spike does not stretch the replacement): hotbar totems with one SWAP click, main-inventory
+ * totems with a PICKUP sequence (source -> offhand -> put the old offhand item back).
  */
 public final class AutoTotemModule extends Module {
 	private final NumberSetting triggerHealth = add(new NumberSetting("Trigger Health", "Only move a totem when health is at or below this value (20 = always).", 20, 2, 20, 1, " HP"));
-	private final NumberSetting minDelay = add(new NumberSetting("Min Delay", "Minimum delay between totem swaps (ms).", 80, 40, 1000, 10, "ms"));
-	private final NumberSetting maxDelay = add(new NumberSetting("Max Delay", "Maximum delay between totem swaps (ms).", 180, 100, 1500, 10, "ms"));
+	private final NumberSetting minDelay = add(new NumberSetting("Min Delay", "Minimum delay before retrying a swap (ms). 0 = instant retry.", 0, 0, 1000, 10, "ms"));
+	private final NumberSetting maxDelay = add(new NumberSetting("Max Delay", "Maximum delay before retrying a swap (ms). 0 = instant retry.", 0, 0, 1500, 10, "ms"));
 	private final BoolSetting hotbarFirst = add(new BoolSetting("Hotbar First", "Prefer totems from the hotbar (one-click swap) before using the main inventory.", true));
-	private final BoolSetting openInventory = add(new BoolSetting("Open Inventory", "Open the Minecraft inventory screen and click the totem into the offhand there. Off = silent swap without opening the inventory (default).", false));
+	private final BoolSetting openInventory = add(new BoolSetting("Open Inventory", "Open the Minecraft inventory screen when swapping the totem. Off = silent swap without opening the inventory (default).", false));
 
-	private static final long CLICK_GAP_MS = 25L; // one click per game tick (~50 ms), but never twice in the same millisecond
-
-	private int stage = 0; // 0 = idle, 1 = click offhand slot, 2 = put old offhand item back, 3 = close owned screen
-	private int srcSlot = -1;
-	private long nextClickAt = 0L;
 	private long nextSwapAt = 0L;
 	private boolean openedByUs = false;
 
@@ -51,25 +47,21 @@ public final class AutoTotemModule extends Module {
 			}
 		}
 		openedByUs = false;
-		reset();
 		nextSwapAt = 0L;
-	}
-
-	private void reset() {
-		stage = 0;
-		srcSlot = -1;
-		nextClickAt = 0L;
 	}
 
 	private long randomSwapDelay() {
 		double lo = Math.min(minDelay.get(), maxDelay.get());
 		double hi = Math.max(minDelay.get(), maxDelay.get());
+		if (hi <= 0.0) {
+			return 0L;
+		}
 		return Math.round(lo + Math.random() * (hi - lo));
 	}
 
 	/**
-	 * Makes sure we are allowed to start a new swap and, if "Open Inventory" is enabled,
-	 * opens the player inventory screen when it is currently closed.
+	 * Makes sure we are allowed to swap and, if "Open Inventory" is enabled, opens the player
+	 * inventory screen when it is currently closed.
 	 *
 	 * @return false when another screen (chat, pause, chest, ...) blocks automation
 	 */
@@ -98,46 +90,18 @@ public final class AutoTotemModule extends Module {
 		if (player == null || mc.level == null || mc.gameMode == null) {
 			return;
 		}
-		if (BypassModule.paused(mc) && stage == 0) {
-			return; // no new swaps while paused, but finish a click sequence that is already in progress
-		}
 		if (player.containerMenu != player.inventoryMenu) {
-			reset();
 			openedByUs = false;
 			return;
 		}
-		long now = System.currentTimeMillis();
-		int cid = player.inventoryMenu.containerId;
-
 		// If the user closed or switched the screen themselves, forget that we opened it.
 		if (openedByUs && !(mc.gui.screen() instanceof InventoryScreen)) {
 			openedByUs = false;
 		}
-
-		if (stage > 0) {
-			if (now < nextClickAt) {
-				return;
-			}
-			if (stage == 1) {
-				// Totem is on the cursor -> click it into the offhand slot (picks up the old offhand item).
-				mc.gameMode.handleContainerInput(cid, InventoryMenu.SHIELD_SLOT, 0, ContainerInput.PICKUP, player);
-				stage = 2;
-				nextClickAt = now + CLICK_GAP_MS;
-			} else if (stage == 2) {
-				// Old offhand item is on the cursor -> click it back into the source slot.
-				if (srcSlot >= 0) {
-					mc.gameMode.handleContainerInput(cid, srcSlot, 0, ContainerInput.PICKUP, player);
-				}
-				stage = 3;
-				nextClickAt = now + CLICK_GAP_MS;
-			} else {
-				// Done: close the inventory screen if Auto Totem opened it.
-				closeOwnedScreen(mc, player);
-				reset();
-			}
+		if (BypassModule.paused(mc)) {
 			return;
 		}
-
+		long now = System.currentTimeMillis();
 		if (now < nextSwapAt) {
 			return;
 		}
@@ -145,33 +109,46 @@ public final class AutoTotemModule extends Module {
 		if (threshold < 19.99 && player.getHealth() > threshold) {
 			return;
 		}
-		if (!player.inventoryMenu.getCarried().isEmpty()) {
+		AbstractContainerMenu menu = player.inventoryMenu;
+		if (!menu.getCarried().isEmpty()) {
 			return; // cursor is busy (e.g. player is moving an item in the open inventory)
 		}
 		int src = findTotemSlot(player, hotbarFirst.get());
 		if (src < 0) {
+			// Already holding a totem (or none available): close a screen we opened earlier.
+			if (openedByUs) {
+				closeOwnedScreen(mc, player);
+			}
 			return;
 		}
 		if (!prepareScreen(mc, player)) {
 			return;
 		}
-		if (!player.inventoryMenu.getCarried().isEmpty()) {
+		if (!menu.getCarried().isEmpty()) {
 			return;
 		}
+		int cid = menu.containerId;
+
 		if (src >= InventoryMenu.USE_ROW_SLOT_START && src < InventoryMenu.USE_ROW_SLOT_END) {
+			// Hotbar totem: one SWAP click puts it straight into the offhand.
 			int hotbarButton = src - InventoryMenu.USE_ROW_SLOT_START;
 			mc.gameMode.handleContainerInput(cid, InventoryMenu.SHIELD_SLOT, hotbarButton, ContainerInput.SWAP, player);
-			nextSwapAt = now + randomSwapDelay();
-			if (openedByUs) {
-				stage = 3;
-				nextClickAt = now + CLICK_GAP_MS;
-			}
 		} else {
+			// Main inventory totem: all inventory clicks in the same tick (no tick/lag delay).
+			// 1) pick up the totem from its slot
 			mc.gameMode.handleContainerInput(cid, src, 0, ContainerInput.PICKUP, player);
-			srcSlot = src;
-			stage = 1;
-			nextClickAt = now + CLICK_GAP_MS;
-			nextSwapAt = now + randomSwapDelay();
+			if (!menu.getCarried().isEmpty()) {
+				// 2) click it into the offhand slot (old offhand item lands on the cursor)
+				mc.gameMode.handleContainerInput(cid, InventoryMenu.SHIELD_SLOT, 0, ContainerInput.PICKUP, player);
+				if (!menu.getCarried().isEmpty()) {
+					// 3) put the old offhand item back into the now-empty source slot
+					mc.gameMode.handleContainerInput(cid, src, 0, ContainerInput.PICKUP, player);
+				}
+			}
+		}
+		nextSwapAt = now + randomSwapDelay();
+		if (openedByUs) {
+			closeOwnedScreen(mc, player);
 		}
 	}
 

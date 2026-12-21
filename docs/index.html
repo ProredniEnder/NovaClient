@@ -226,7 +226,7 @@
           <article class="feature-card reveal">
             <div class="f-icon purple"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M4 4h7v7H4V4Zm9 0h7v7h-7V4ZM4 13h7v7H4v-7Zm9 0h7v7h-7v-7Zm2 2v3h3v-3h-3Z"/></svg></div>
             <h3>33 Modules &amp; ClickGUI</h3>
-            <p>A glass-dark ClickGUI with search, list / grid view, keybinds, profiles and expandable settings. Combat, Movement, Render, Player, Base Finding and Misc — from Auras and Auto Totem to Free Look, Staff Detector and Bypass. Auto Totem silently swaps a Totem of Undying into your offhand — one SWAP click from the hotbar or three fast PICKUP clicks from the main inventory, with no inventory screen flash.</p>
+            <p>A glass-dark ClickGUI with search, list / grid view, keybinds, profiles and expandable settings. Combat, Movement, Render, Player, Base Finding and Misc — from Auras and Auto Totem to Free Look, Staff Detector and Bypass. Auto Totem silently swaps a Totem of Undying into your offhand — one SWAP click from the hotbar or a PICKUP sequence from the main inventory, with no inventory screen flash. All clicks go out in the same client tick and retry delay defaults to 0 ms, so it stays instant even when the server lags.</p>
             <div class="f-tags"><span>Right Shift</span><span>Silent Auto Totem</span><span>10 color themes</span><span>UI scale 70–150%</span></div>
           </article>
 
@@ -443,7 +443,7 @@
         </div>
 
         <div class="note-box reveal">
-          <strong>Latest update:</strong> <strong>Auto Totem</strong> now swaps totems silently without opening your inventory (fast 1-click hotbar swap or 3-click inventory route). Nova Launcher also includes an <strong>auto-updater</strong>: on start and before every Launch it checks the latest GitHub release, verifies the SHA-256 digest and installs the newest Nova jar automatically (and stages Nova Launcher updates for the next start). Install this launcher build once — future client updates arrive automatically.
+          <strong>Latest update:</strong> <strong>Auto Totem</strong> now swaps totems silently without opening your inventory, with <strong>all inventory clicks sent in the same client tick</strong> (no waiting between clicks, 0 ms retry delay) so the swap stays instant even under server lag. Nova Launcher also includes an <strong>auto-updater</strong>: on start and before every Launch it checks the latest GitHub release, verifies the SHA-256 digest and installs the newest Nova jar automatically (and stages Nova Launcher updates for the next start). Install this launcher build once — future client updates arrive automatically.
         </div>
 
         <div class="note-box reveal">
