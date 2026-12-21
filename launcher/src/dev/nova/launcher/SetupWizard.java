@@ -92,7 +92,7 @@ public final class SetupWizard extends JFrame {
 	private final Canvas canvas;
 	private final boolean openLauncherAfter;
 
-	private boolean optimized;
+	private String performanceMode = "optimized";
 	private boolean uiMain;
 	private boolean uiMulti;
 	private boolean uiSingle;
@@ -128,7 +128,7 @@ public final class SetupWizard extends JFrame {
 			setIconImage(appIcon);
 		}
 		LauncherSetup.Choices c = LauncherSetup.loadChoices();
-		optimized = c.optimized();
+		performanceMode = c.performanceMode();
 		uiMain = c.novaMainMenu();
 		uiMulti = c.novaMultiplayer();
 		uiSingle = c.novaSingleplayer();
@@ -481,14 +481,16 @@ public final class SetupWizard extends JFrame {
 
 	private void drawPerformanceSection(Graphics2D g) {
 		sectionLabelFont(g, "PERFORMANCE MODE", 50, 146);
-		drawPerformanceCard(g, 48, 164, 414, 102, "opt", true, "Optimized", "RECOMMENDED",
-			"Installs 9 performance mods (Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling, ...) and enables FPS Boost for maximum FPS.");
-		drawPerformanceCard(g, 478, 164, 414, 102, "van", false, "Vanilla", null,
-			"No performance mods and no FPS Boost. Vanilla-style performance and gameplay, with your chosen Nova screens below.");
+		drawPerformanceCard(g, 48, 164, 270, 104, "max", "max", "Max Performance", "PVP",
+			"9 perf mods + aggressive FPS Boost: 12 chunks, minimal graphics and lightweight Distant Horizons for fights.");
+		drawPerformanceCard(g, 334, 164, 270, 104, "opt", "optimized", "Optimized", "RECOMMENDED",
+			"9 performance mods + FPS Boost. Great FPS with normal visuals.");
+		drawPerformanceCard(g, 620, 164, 270, 104, "van", "vanilla", "Vanilla", null,
+			"No performance mods and no FPS Boost. Vanilla-style visuals and gameplay.");
 	}
 
-	private void drawPerformanceCard(Graphics2D g, int x, int y, int w, int h, String key, boolean value, String title, String badge, String desc) {
-		boolean selected = optimized == value;
+	private void drawPerformanceCard(Graphics2D g, int x, int y, int w, int h, String key, String value, String title, String badge, String desc) {
+		boolean selected = value.equals(performanceMode);
 		boolean hov = state != 1 && inside(mx, my, x, y, w, h);
 		double v = hv(key, hov);
 		Color fill = mix(al(PANEL_ALT, 230), al(mix(PANEL_ALT, ACCENT, 0.16), 242), v);
@@ -525,7 +527,7 @@ public final class SetupWizard extends JFrame {
 		}
 		if (state != 1) {
 			hot(x, y, w, h, () -> {
-				optimized = value;
+				performanceMode = value;
 				canvas.repaint();
 			});
 		}
@@ -694,21 +696,24 @@ public final class SetupWizard extends JFrame {
 		Font f1 = f(F_BOLD, 11.2f);
 		Font f2 = f(F_MED, 10.3f);
 		String l1 = "Auto setup installs Fabric 26.2, Nova Client, Fabric API and your optional choices into Minecraft (no Java or Fabric installer needed).";
-		String l2 = (optimized
-			? "Optimized: + 9 performance mods and FPS Boost"
-			: "Vanilla mode: no performance mods and no FPS Boost")
+		String perfLine = "max".equals(performanceMode)
+			? "Max Performance (PvP): 9 perf mods + aggressive FPS Boost + minimal graphics"
+			: ("optimized".equals(performanceMode)
+				? "Optimized: + 9 performance mods and FPS Boost"
+				: "Vanilla mode: no performance mods and no FPS Boost");
+		String l2 = perfLine
 			+ " · Kangetsu Lyrics: " + (kangetsu ? "included (official download)" : "skipped") + ".";
 		textTop(g, trimToWidth(g, l1, f1, w - 36), f1, new Color(0xE2, 0xE5, 0xF5), x + 16, y + 7);
 		if (state == 3) {
 			Font ef = f(F_BOLD, 10.6f);
 			textTop(g, trimToWidth(g, "Setup failed: " + errorMsg, ef, w - 36), ef, new Color(0xFF, 0x9F, 0xB2), x + 16, y + 27);
 		} else {
-			textTop(g, trimToWidth(g, l2, f2, w - 36), f2, optimized ? new Color(0x9A, 0xE6, 0xC4) : new Color(0xF2, 0xD2, 0xB4), x + 16, y + 27);
+			textTop(g, trimToWidth(g, l2, f2, w - 36), f2, !"vanilla".equals(performanceMode) ? new Color(0x9A, 0xE6, 0xC4) : new Color(0xF2, 0xD2, 0xB4), x + 16, y + 27);
 		}
 
 		// secondary button: reset recommended
 		drawButton(g, "reset", 48, 654, 190, 42, "Use recommended", f(F_SEMI, 12.2f), 0, true, () -> {
-			optimized = true;
+			performanceMode = "optimized";
 			uiMain = true;
 			uiMulti = true;
 			uiSingle = true;
@@ -802,7 +807,7 @@ public final class SetupWizard extends JFrame {
 		if (state == 1) {
 			return;
 		}
-		LauncherSetup.saveChoices(optimized, uiMain, uiMulti, uiSingle, kangetsu);
+		LauncherSetup.saveChoices(performanceMode, uiMain, uiMulti, uiSingle, kangetsu);
 		state = 1;
 		errorMsg = "";
 		progressMsg = "Preparing setup...";

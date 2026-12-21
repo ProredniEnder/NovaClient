@@ -143,6 +143,7 @@
               <h3>Make it yours</h3>
               <p>Choose your performance mode, which screens Nova replaces and whether to add the optional Spotify lyrics mod. Everything installs automatically and can be changed later with <em>Run Setup Wizard</em>.</p>
               <ul class="check-list">
+                <li><strong>Max Performance (PvP)</strong> — 9 perf mods + aggressive FPS Boost, 12 chunks, minimal graphics &amp; lightweight Distant Horizons for fights</li>
                 <li><strong>Optimized</strong> — 9 performance mods + FPS Boost preset</li>
                 <li><strong>Vanilla</strong> — no performance mods, clean vanilla speed</li>
                 <li><strong>Nova or Vanilla UI</strong> for Main Menu, Multiplayer and Singleplayer</li>
@@ -152,7 +153,7 @@
             <div class="bento-shot">
               <div class="app-frame tilt-right">
                 <div class="app-bar"><span></span><span></span><span></span><em>Nova Client Setup</em></div>
-                <img src="assets/img/setup-wizard.webp" alt="Nova Client Setup Wizard with Optimized and Vanilla performance modes, Nova or Vanilla interface choices and the optional Kangetsu Lyrics toggle" loading="lazy" width="940" height="720">
+                <img src="assets/img/setup-wizard.webp" alt="Nova Client Setup Wizard with Max Performance (PvP), Optimized and Vanilla performance modes, Nova or Vanilla interface choices and the optional Kangetsu Lyrics toggle" loading="lazy" width="940" height="720">
               </div>
             </div>
           </article>
@@ -443,11 +444,11 @@
         </div>
 
         <div class="note-box reveal">
-          <strong>Latest update:</strong> <strong>Auto Totem</strong> now swaps totems silently without opening your inventory, with <strong>all inventory clicks sent in the same client tick</strong> (no waiting between clicks, 0 ms retry delay) so the swap stays instant even under server lag. Nova Launcher also includes an <strong>auto-updater</strong>: on start and before every Launch it checks the latest GitHub release, verifies the SHA-256 digest and installs the newest Nova jar automatically (and stages Nova Launcher updates for the next start). Install this launcher build once — future client updates arrive automatically.
+          <strong>Latest update:</strong> <strong>Max Performance (PvP)</strong> mode is here — pick it in the Setup Wizard to get 9 performance mods + aggressive FPS Boost (12 chunks, minimal particles/graphics, entity distance 40%) and a lightweight Distant Horizons config (CHUNK resolution, LOW quality, 4 threads at 50%, radius 128) built for lag-free fights. <strong>Auto Totem</strong> now swaps totems silently with <strong>all inventory clicks sent in the same client tick</strong> and 0 ms retry, so it stays instant even under server lag. Nova Launcher also includes an <strong>auto-updater</strong>: on start and before every Launch it checks the latest GitHub release, verifies the SHA-256 digest and installs the newest Nova jar automatically (and stages Nova Launcher updates for the next start).
         </div>
 
         <div class="note-box reveal">
-          <strong>Installer note:</strong> the Setup EXE is unsigned. On PCs with Windows <em>Smart App Control</em> turned on, Windows may block it — either use the portable ZIP or turn Smart App Control off in Windows Security. On first run choose Optimized or Vanilla, pick your UI, click <em>Install &amp; Continue</em>, then <em>Launch</em>.
+          <strong>Installer note:</strong> the Setup EXE is unsigned. On PCs with Windows <em>Smart App Control</em> turned on, Windows may block it — either use the portable ZIP or turn Smart App Control off in Windows Security. On first run choose Max Performance (PvP), Optimized or Vanilla, pick your UI, click <em>Install &amp; Continue</em>, then <em>Launch</em>.
         </div>
 
         <div class="dl-links reveal">
@@ -487,6 +488,10 @@
           <details>
             <summary>How does the one-click Launch work?</summary>
             <p>When you click <strong>Launch</strong>, Nova Launcher prepares Fabric 26.2, Nova Client, Fabric API and performance mods, then opens the official Minecraft Launcher, selects the Fabric 26.2 profile and presses the green Play button for you. You can also use the <strong>Official Launcher</strong> button to simply open the launcher and choose manually.</p>
+          </details>
+          <details>
+            <summary>What is Max Performance (PvP) mode?</summary>
+            <p>It is the third performance mode in the Setup Wizard (Settings → Run Setup Wizard) built for fights: it installs the 9 performance mods and enables an aggressive FPS Boost preset (Particles minimal, Clouds / View Bobbing / Entity Shadows / Smooth Lighting / Vignette off, Entity Distance 40%, render distance clamped to 12 chunks), applies minimal Minecraft graphics (render distance 12, simulation distance 5, mipmaps 0, biome blending off, FOV / screen effects off, no entity shadows / AO / clouds) and tunes Distant Horizons (if installed) to a lightweight config: CHUNK resolution, LOW vertical / horizontal quality, transparency disabled, no SSAO / anti-aliasing / block models / textured LODs / fog / fade, 4 threads at 50% and 128-chunk LOD radius. Click <strong>Launch</strong> or <strong>Install / Update all</strong> after selecting it to apply the preset to your existing profile; switching back to Optimized or Vanilla re-enables FPS Boost or disables it.</p>
           </details>
           <details>
             <summary>Does Nova Client update automatically?</summary>

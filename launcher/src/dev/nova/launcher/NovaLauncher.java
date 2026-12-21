@@ -987,7 +987,10 @@ public final class NovaLauncher extends JFrame {
 		g.setColor(new Color(255, 255, 255, 20));
 		g.fillRect(x + 18, y + h - 42, w - 36, 1);
 		LauncherSetup.Choices sc = LauncherSetup.loadChoices();
-		text(g, "Fabric 26.2  •  Fabric API 0.161.2  •  " + (sc.optimized() ? "9 performance mods" : "Vanilla mode (no perf mods)"), f(F_SEMI, 10.3f), al(MUTED, 225), x + 18, y + h - 20);
+		String perfSummary = sc.maxPerformance()
+			? "9 perf mods · Max Performance (PvP)"
+			: (sc.optimized() ? "9 performance mods" : "Vanilla mode (no perf mods)");
+		text(g, "Fabric 26.2  •  Fabric API 0.161.2  •  " + perfSummary, f(F_SEMI, 10.3f), al(MUTED, 225), x + 18, y + h - 20);
 	}
 
 	private void drawTile(Graphics2D g, int x, int y, int w, int h, String key, String icon, String title, String caption, Runnable action) {
@@ -1072,9 +1075,11 @@ public final class NovaLauncher extends JFrame {
 
 	private void drawMods(Graphics2D g) {
 		LauncherSetup.Choices setupChoices = LauncherSetup.loadChoices();
-		drawSectionTitle(g, "Mods", setupChoices.optimized()
-			? "9 curated performance mods + optional Kangetsu Lyrics (Spotify) — SHA-1 verified into your Fabric 26.2 profile."
-			: "Vanilla mode — performance mods are skipped. Optional Kangetsu Lyrics can still be toggled below.");
+		drawSectionTitle(g, "Mods", setupChoices.maxPerformance()
+			? "Max Performance (PvP) — 9 curated perf mods + aggressive FPS Boost / minimal graphics. Optional Kangetsu Lyrics below."
+			: (setupChoices.optimized()
+				? "9 curated performance mods + optional Kangetsu Lyrics (Spotify) — SHA-1 verified into your Fabric 26.2 profile."
+				: "Vanilla mode — performance mods are skipped. Optional Kangetsu Lyrics can still be toggled below."));
 		drawActionButton(g, 990, 68, 170, 38, "mods:install", "Install / Update all", f(F_BOLD, 12.4f), true, busy ? null : this::updateMods);
 		drawActionButton(g, 826, 68, 152, 38, "mods:folder", "Open mods folder", f(F_SEMI, 12f), false, () -> LauncherTasks.openPath(LauncherTasks.profileGameDir().resolve("mods")));
 

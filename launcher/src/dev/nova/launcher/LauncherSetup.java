@@ -43,8 +43,21 @@ public final class LauncherSetup {
 
 	/** Choices made in the Nova Setup Wizard (stored in launcher.properties). */
 	public record Choices(String performanceMode, String mainMenu, String multiplayer, String singleplayer, boolean kangetsuLyrics) {
+		/** True for both Optimized and Max Performance (installs performance mods + FPS Boost). */
 		public boolean optimized() {
 			return !"vanilla".equalsIgnoreCase(performanceMode);
+		}
+
+		/** Aggressive PvP preset: minimal graphics, 12 chunks, lightweight Distant Horizons. */
+		public boolean maxPerformance() {
+			return "max".equalsIgnoreCase(performanceMode);
+		}
+
+		public String performanceLabel() {
+			if (maxPerformance()) {
+				return "Max Performance (PvP)";
+			}
+			return optimized() ? "Optimized" : "Vanilla";
 		}
 
 		public boolean novaMainMenu() {
@@ -60,9 +73,23 @@ public final class LauncherSetup {
 		}
 	}
 
+	private static String normalizePerfMode(String raw) {
+		if (raw == null) {
+			return "optimized";
+		}
+		String v = raw.trim().toLowerCase(Locale.ROOT);
+		if ("vanilla".equals(v)) {
+			return "vanilla";
+		}
+		if ("max".equals(v) || "maxperf".equals(v) || "max-performance".equals(v) || "pvp".equals(v)) {
+			return "max";
+		}
+		return "optimized";
+	}
+
 	public static Choices loadChoices() {
 		Properties p = LauncherTasks.loadPrefs();
-		String perf = "vanilla".equalsIgnoreCase(p.getProperty("performanceMode", "optimized").trim()) ? "vanilla" : "optimized";
+		String perf = normalizePerfMode(p.getProperty("performanceMode", "optimized"));
 		boolean kangetsu = "true".equalsIgnoreCase(p.getProperty("kangetsuLyrics", "false").trim());
 		return new Choices(perf, uiChoice(p.getProperty("uiMainMenu", "nova")),
 			uiChoice(p.getProperty("uiMultiplayer", "nova")), uiChoice(p.getProperty("uiSingleplayer", "nova")), kangetsu);
@@ -74,12 +101,16 @@ public final class LauncherSetup {
 
 	public static void saveChoices(boolean optimized, boolean novaMainMenu, boolean novaMultiplayer, boolean novaSingleplayer) {
 		Choices c = loadChoices();
-		saveChoices(optimized, novaMainMenu, novaMultiplayer, novaSingleplayer, c.kangetsuLyrics());
+		saveChoices(optimized ? "optimized" : "vanilla", novaMainMenu, novaMultiplayer, novaSingleplayer, c.kangetsuLyrics());
 	}
 
 	public static void saveChoices(boolean optimized, boolean novaMainMenu, boolean novaMultiplayer, boolean novaSingleplayer, boolean kangetsuLyrics) {
+		saveChoices(optimized ? "optimized" : "vanilla", novaMainMenu, novaMultiplayer, novaSingleplayer, kangetsuLyrics);
+	}
+
+	public static void saveChoices(String performanceMode, boolean novaMainMenu, boolean novaMultiplayer, boolean novaSingleplayer, boolean kangetsuLyrics) {
 		Properties p = LauncherTasks.loadPrefs();
-		p.setProperty("performanceMode", optimized ? "optimized" : "vanilla");
+		p.setProperty("performanceMode", normalizePerfMode(performanceMode));
 		p.setProperty("uiMainMenu", novaMainMenu ? "nova" : "vanilla");
 		p.setProperty("uiMultiplayer", novaMultiplayer ? "nova" : "vanilla");
 		p.setProperty("uiSingleplayer", novaSingleplayer ? "nova" : "vanilla");
@@ -90,7 +121,7 @@ public final class LauncherSetup {
 	/** Enables or disables the optional Kangetsu Lyrics (Spotify lyrics) mod without changing the other choices. */
 	public static void setKangetsuLyrics(boolean include) {
 		Choices c = loadChoices();
-		saveChoices(c.optimized(), c.novaMainMenu(), c.novaMultiplayer(), c.novaSingleplayer(), include);
+		saveChoices(c.performanceMode(), c.novaMainMenu(), c.novaMultiplayer(), c.novaSingleplayer(), include);
 	}
 
 	private static final String MC_VERSION = "26.2";
@@ -239,7 +270,7 @@ public final class LauncherSetup {
 			Files.createDirectories(dir);
 		}
 		writeStarterProfileIfMissing(progress, optimized);
-		applyPerformanceModeToProfile(optimized);
+		applyPerformanceModeToProfile(choices);
 		writeUiChoices(choices, progress);
 
 		// 1) Nova Client jar: prefer the latest GitHub release when auto-update is enabled
@@ -547,7 +578,7 @@ public final class LauncherSetup {
 			root.put("mainMenu", choices.novaMainMenu() ? "nova" : "vanilla");
 			root.put("multiplayer", choices.novaMultiplayer() ? "nova" : "vanilla");
 			root.put("singleplayer", choices.novaSingleplayer() ? "nova" : "vanilla");
-			root.put("performance", choices.optimized() ? "optimized" : "vanilla");
+			root.put("performance", normalizePerfMode(choices.performanceMode()));
 			Path tmp = f.resolveSibling("ui_choices.json.tmp");
 			Files.writeString(tmp, MiniJson.stringify(root, 2), StandardCharsets.UTF_8);
 			Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING);
@@ -556,41 +587,206 @@ public final class LauncherSetup {
 		}
 	}
 
-	/** Vanilla mode disables FPS Boost in an existing profile; Optimized adds FPS Boost to a fresh vanilla preset. */
-	private static void applyPerformanceModeToProfile(boolean optimized) {
+	/**
+	 * Vanilla mode disables FPS Boost; Optimized enables it; Max Performance (PvP) enables it
+	 * with aggressive settings and also applies minimal Minecraft graphics options and a
+	 * lightweight Distant Horizons config (if DH is installed).
+	 */
+	static void applyPerformanceModeToProfile(Choices choices) {
+		boolean optimized = choices.optimized();
+		boolean max = choices.maxPerformance();
 		try {
-			Path cfg = LauncherTasks.profileGameDir().resolve("config").resolve("nova").resolve("profiles").resolve("default.json");
-			if (!Files.isRegularFile(cfg)) {
-				return;
-			}
-			Map<String, Object> root = MiniJson.parseObject(Files.readString(cfg, StandardCharsets.UTF_8));
-			Map<String, Object> modules = MiniJson.obj(root.get("modules"));
-			if (modules == null) {
-				if (optimized) {
-					return;
+			Path gameDir = LauncherTasks.profileGameDir();
+			Path cfg = gameDir.resolve("config").resolve("nova").resolve("profiles").resolve("default.json");
+			if (Files.isRegularFile(cfg)) {
+				Map<String, Object> root = MiniJson.parseObject(Files.readString(cfg, StandardCharsets.UTF_8));
+				Map<String, Object> modules = MiniJson.obj(root.get("modules"));
+				boolean changed = false;
+				if (modules == null) {
+					if (optimized) {
+						modules = new LinkedHashMap<>();
+						root.put("modules", modules);
+						changed = true;
+					}
 				}
-				modules = new LinkedHashMap<>();
-				root.put("modules", modules);
-			}
-			Map<String, Object> fps = MiniJson.obj(modules.get("FPS Boost"));
-			boolean changed = false;
-			if (optimized) {
-				if (fps == null && !modules.containsKey("FPS Boost")) {
-					fps = new LinkedHashMap<>();
-					fps.put("enabled", Boolean.TRUE);
-					modules.put("FPS Boost", fps);
-					changed = true;
+				if (modules != null) {
+					Map<String, Object> fps = MiniJson.obj(modules.get("FPS Boost"));
+					if (optimized) {
+						if (fps == null) {
+							fps = new LinkedHashMap<>();
+							modules.put("FPS Boost", fps);
+							changed = true;
+						}
+						if (!Boolean.TRUE.equals(fps.get("enabled"))) {
+							fps.put("enabled", Boolean.TRUE);
+							changed = true;
+						}
+						if (max) {
+							fps.put("enabled", Boolean.TRUE);
+							fps.put("Particles", Boolean.TRUE);
+							fps.put("Clouds", Boolean.TRUE);
+							fps.put("View Bobbing", Boolean.TRUE);
+							fps.put("Entity Shadows", Boolean.TRUE);
+							fps.put("Smooth Lighting", Boolean.TRUE);
+							fps.put("Vignette", Boolean.TRUE);
+							fps.put("Entity Distance", 40.0);
+							fps.put("Clamp Render Distance", Boolean.TRUE);
+							fps.put("Max Chunks", 12.0);
+							if (!fps.containsKey("__keybind")) {
+								fps.put("__keybind", -1L);
+							}
+							changed = true;
+						}
+					} else if (fps != null && !Boolean.FALSE.equals(fps.get("enabled"))) {
+						fps.put("enabled", Boolean.FALSE);
+						changed = true;
+					}
 				}
-			} else if (fps != null && !Boolean.FALSE.equals(fps.get("enabled"))) {
-				fps.put("enabled", Boolean.FALSE);
-				changed = true;
+				if (changed) {
+					Path tmp = cfg.resolveSibling("default.json.tmp");
+					Files.writeString(tmp, MiniJson.stringify(root, 2), StandardCharsets.UTF_8);
+					Files.move(tmp, cfg, StandardCopyOption.REPLACE_EXISTING);
+				}
 			}
-			if (changed) {
-				Path tmp = cfg.resolveSibling("default.json.tmp");
-				Files.writeString(tmp, MiniJson.stringify(root, 2), StandardCharsets.UTF_8);
-				Files.move(tmp, cfg, StandardCopyOption.REPLACE_EXISTING);
+			if (max) {
+				applyMaxPerformanceOptions(gameDir);
+				applyMaxPerformanceDistantHorizons(gameDir);
 			}
 		} catch (Throwable ignored) {
+		}
+	}
+
+	private static void applyMaxPerformanceOptions(Path gameDir) {
+		Path opts = gameDir.resolve("options.txt");
+		Map<String, String> want = new LinkedHashMap<>();
+		want.put("renderDistance", "12");
+		want.put("simulationDistance", "5");
+		want.put("particles", "2");
+		want.put("renderClouds", "\"false\"");
+		want.put("entityShadows", "false");
+		want.put("ao", "false");
+		want.put("vignette", "false");
+		want.put("bobView", "false");
+		want.put("damageTiltStrength", "0.0");
+		want.put("fovEffectScale", "0.0");
+		want.put("screenEffectScale", "0.0");
+		want.put("entityDistanceScaling", "0.5");
+		want.put("biomeBlendRadius", "0");
+		want.put("mipmapLevels", "0");
+		want.put("hideLightningFlashes", "true");
+		want.put("enableVsync", "false");
+		want.put("chunkSectionFadeInTime", "0.0");
+		try {
+			List<String> lines = new ArrayList<>();
+			if (Files.isRegularFile(opts)) {
+				lines.addAll(Files.readAllLines(opts, StandardCharsets.UTF_8));
+			}
+			Set<String> seen = new HashSet<>();
+			boolean changed = !Files.isRegularFile(opts);
+			List<String> out = new ArrayList<>();
+			for (String line : lines) {
+				int idx = line.indexOf(':');
+				String key = idx > 0 ? line.substring(0, idx) : "";
+				if (idx > 0 && want.containsKey(key)) {
+					String next = key + ":" + want.get(key);
+					if (!line.equals(next)) {
+						changed = true;
+					}
+					out.add(next);
+					seen.add(key);
+				} else {
+					out.add(line);
+				}
+			}
+			for (Map.Entry<String, String> e : want.entrySet()) {
+				if (!seen.contains(e.getKey())) {
+					out.add(e.getKey() + ":" + e.getValue());
+					changed = true;
+				}
+			}
+			if (changed) {
+				Files.createDirectories(opts.getParent());
+				Path tmp = opts.resolveSibling("options.txt.nova-tmp");
+				Files.writeString(tmp, String.join("\n", out) + "\n", StandardCharsets.UTF_8);
+				Files.move(tmp, opts, StandardCopyOption.REPLACE_EXISTING);
+			}
+		} catch (Throwable ignored) {
+		}
+	}
+
+	private static void applyMaxPerformanceDistantHorizons(Path gameDir) {
+		Map<String, String> want = new LinkedHashMap<>();
+		want.put("enableRealTimeUpdates", "false");
+		want.put("numberOfThreads", "4");
+		want.put("threadRunTimeRatio", "\"0.5\"");
+		want.put("threadPriority", "4");
+		want.put("enableAntiAliasing", "false");
+		want.put("enableSsao", "false");
+		want.put("enableCaveCulling", "true");
+		want.put("maxTexturedLodDetailLevel", "0");
+		want.put("enableTexturedLods", "false");
+		want.put("enableNoiseTexture", "false");
+		want.put("enableBlockModels", "false");
+		want.put("enableNonCollidingBlockModels", "false");
+		want.put("enableCloudRendering", "false");
+		want.put("enableBeaconRendering", "false");
+		want.put("enableGenericRendering", "false");
+		want.put("enableMultiLayerClouds", "false");
+		want.put("maxHorizontalResolution", "\"CHUNK\"");
+		want.put("ditherDhFade", "false");
+		want.put("maxZoomQualityIncrease", "0");
+		want.put("verticalQuality", "\"LOW\"");
+		want.put("lodChunkRenderDistanceRadius", "128");
+		want.put("horizontalQuality", "\"LOW\"");
+		want.put("transparency", "\"DISABLED\"");
+		want.put("lodBiomeBlending", "0");
+		want.put("vanillaFadeMode", "\"NONE\"");
+		want.put("increaseQualityWhenZoomedIn", "false");
+		want.put("enableVanillaFog", "false");
+		want.put("enableDhFog", "false");
+		want.put("generatorPlan", "\"SURFACE_ONLY\"");
+		want.put("surfaceRegenMaxDistancePercent", "\"0.0\"");
+		List<Path> files = new ArrayList<>();
+		Path profileDh = gameDir.resolve("config").resolve("DistantHorizons.toml");
+		files.add(profileDh);
+		try {
+			Path mcDh = LauncherTasks.mcDir().resolve("config").resolve("DistantHorizons.toml");
+			if (!mcDh.equals(profileDh)) {
+				files.add(mcDh);
+			}
+		} catch (Throwable ignored) {
+		}
+		for (Path file : files) {
+			if (!Files.isRegularFile(file)) {
+				continue;
+			}
+			try {
+				List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
+				boolean changed = false;
+				List<String> out = new ArrayList<>(lines.size());
+				for (String line : lines) {
+					String trimmed = line.trim();
+					if (!trimmed.startsWith("#") && trimmed.contains("=")) {
+						int eq = line.indexOf('=');
+						String key = line.substring(0, eq).trim();
+						if (want.containsKey(key)) {
+							String next = line.substring(0, eq) + "= " + want.get(key);
+							if (!line.equals(next)) {
+								changed = true;
+							}
+							out.add(next);
+							continue;
+						}
+					}
+					out.add(line);
+				}
+				if (changed) {
+					Path tmp = file.resolveSibling(file.getFileName() + ".nova-tmp");
+					Files.writeString(tmp, String.join("\n", out) + "\n", StandardCharsets.UTF_8);
+					Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+				}
+			} catch (Throwable ignored) {
+			}
 		}
 	}
 
